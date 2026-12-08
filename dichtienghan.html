@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="vi" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HanViet Studio — Luyện Dịch Song Ngữ Hàn - Việt AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+            kr: ['"Noto Sans KR"', '"Be Vietnam Pro"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    }
+    .font-kr {
+      font-family: 'Noto Sans KR', 'Be Vietnam Pro', sans-serif;
+      word-break: keep-all;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.65);
+    }
+    /* Flashcard 3D flip */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-indigo-500 selection:text-white">
+
+  <!-- Selection Floating Action Popover -->
+  <div id="selectionPopover" class="hidden fixed z-50 -translate-x-1/2 -translate-y-full pb-2 pointer-events-auto">
+    <div class="flex items-center gap-1.5 bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium px-3 py-1.5 rounded-full shadow-lg border border-slate-700">
+      <button id="btnSelectionSpeak" type="button" class="hover:text-indigo-300 px-1.5 py-0.5 rounded transition" title="Nghe phát âm">🔊</button>
+      <span class="text-slate-600">|</span>
+      <button id="btnSelectionSave" type="button" class="flex items-center gap-1 text-emerald-300 hover:text-emerald-200 font-semibold px-1.5 py-0.5 rounded transition">
+        <span>+ Lưu vào sổ</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-15 py-2.5 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-kr font-bold text-lg shadow-sm">
+          한
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white">HanViet Studio</h1>
+            <span id="engineBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+              Offline 105 Câu
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">Luyện dịch song ngữ Hàn - Việt • Chấm lỗi AI • Sổ từ vựng</p>
+        </div>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2">
+        <!-- Streak / Stats -->
+        <div class="hidden md:flex items-center gap-3 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-xs font-medium text-slate-600 dark:text-slate-300">
+          <span title="Số câu đã luyện hôm nay">🔥 Đã luyện: <strong id="statCompleted" class="text-indigo-600 dark:text-indigo-400">0</strong></span>
+          <span class="text-slate-300 dark:text-slate-700">|</span>
+          <span title="Số từ trong sổ">📒 Sổ từ: <strong id="statVocabCount" class="text-emerald-600 dark:text-emerald-400">0</strong></span>
+        </div>
+
+        <!-- Flashcard Quick Launch -->
+        <button id="btnOpenFlashcard" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800/70 transition">
+          <span>🗂️</span>
+          <span class="hidden sm:inline">Ôn Flashcard</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="btnToggleTheme" type="button" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition" title="Đổi giao diện Sáng / Tối">
+          <span id="themeIcon">🌙</span>
+        </button>
+
+        <!-- Settings Button -->
+        <button id="btnOpenSettings" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 transition shadow-sm">
+          <span>⚙️</span>
+          <span>Cài đặt AI</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Iframe / Google Sites Notice Banner (shown only if embedded in iframe) -->
+  <div id="iframeBanner" class="hidden bg-indigo-50 dark:bg-indigo-950/60 border-b border-indigo-200 dark:border-indigo-800/60 px-4 py-2 text-xs text-indigo-800 dark:text-indigo-200">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <span>💡 Bạn đang mở ứng dụng trong khung nhúng (Google Sites). Hãy dùng nút <strong>Export JSON</strong> ở tab <strong>Sổ từ vựng</strong> để sao lưu từ vựng về máy trước khi đóng trang nhé!</span>
+      <button id="btnDismissIframeBanner" type="button" class="underline font-semibold hover:opacity-80">Đã hiểu</button>
+    </div>
+  </div>
+
+  <!-- Main 2-Column Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- LEFT COLUMN (65% -> 8 cols on 12-col grid) -->
+      <section class="lg:col-span-7 xl:col-span-8 space-y-4">
+
+        <!-- Mode & Filter Control Bar -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+          <!-- Mode Tabs -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-1 bg-slate-100 dark:bg-slate-800/90 rounded-xl">
+            <button type="button" data-mode="ko2vi" class="mode-btn flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm">
+              <span>🇰🇷 → 🇻🇳</span>
+              <span>Hàn → Việt</span>
+            </button>
+            <button type="button" data-mode="vi2ko" class="mode-btn flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+              <span>🇻🇳 → 🇰🇷</span>
+              <span>Việt → Hàn</span>
+            </button>
+            <button type="button" data-mode="vocab" class="mode-btn flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+              <span>📒</span>
+              <span>Theo Sổ Từ Vựng</span>
+            </button>
+          </div>
+
+          <!-- Filters & Deck Progress -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="filterLevel" class="text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="all">Tất cả trình độ (105 câu)</option>
+                <option value="topik1">Sơ cấp / TOPIK I (40 câu)</option>
+                <option value="topik2">Trung cấp / TOPIK II (35 câu)</option>
+                <option value="daily">Giao tiếp đời sống (30 câu)</option>
+              </select>
+
+              <select id="filterTopic" class="text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="all">Chủ đề: Tất cả</option>
+                <option value="daily">Đời sống hàng ngày</option>
+                <option value="work">Công việc & Học tập</option>
+                <option value="travel">Du lịch & Di chuyển</option>
+                <option value="food">Ẩm thực & Mua sắm</option>
+                <option value="emotion">Cảm xúc & Giao tiếp</option>
+              </select>
+            </div>
+
+            <!-- Non-Repeating Deck Status -->
+            <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span id="deckProgressText" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-medium">
+                Bộ đề: 1 / 105
+              </span>
+              <button id="btnReshuffleDeck" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-indigo-600 transition" title="Xáo trộn lại toàn bộ bộ đề">
+                🔀
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Prompt Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span id="promptLevelBadge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                TOPIK I
+              </span>
+              <span id="promptTopicBadge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                Đời sống
+              </span>
+              <span id="promptIdBadge" class="text-[11px] font-mono text-slate-400">#1</span>
+            </div>
+
+            <!-- Audio & Romanization Controls -->
+            <div id="koAudioControls" class="flex items-center gap-1.5">
+              <button id="btnSpeakNormal" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:text-indigo-300 transition" title="Nghe phát âm tốc độ chuẩn">
+                <span>🔊</span>
+                <span>Nghe (1.0x)</span>
+              </button>
+              <button id="btnSpeakSlow" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 transition" title="Nghe chậm rõ từng từ">
+                <span>🐢</span>
+                <span>0.75x</span>
+              </button>
+              <button id="btnToggleRomanization" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 transition">
+                <span>👁️</span>
+                <span id="romanizationToggleLabel">Hiện phiên âm</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Target Saved Words Pill Bar (For Vocab-Driven Mode) -->
+          <div id="vocabTargetBar" class="hidden p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70">
+            <div class="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 mb-1.5">
+              🎯 Từ vựng trong sổ đang ôn tập ở câu này:
+            </div>
+            <div id="vocabTargetChips" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Main Sentence Display -->
+          <div class="py-2">
+            <p id="promptMainText" class="selectable-kr text-xl sm:text-2xl lg:text-[26px] font-bold leading-relaxed text-slate-900 dark:text-white font-kr">
+              오늘 날씨가 참 좋아서 공원에서 산책하고 싶어요.
+            </p>
+            <p id="promptRomanization" class="hidden mt-2 text-sm text-indigo-600 dark:text-indigo-400 font-medium">
+              Oneul nalssiga cham joaseo gongwoneseo sanchaekago sipeoyo.
+            </p>
+            <p class="mt-2 text-[11px] text-slate-400 dark:text-slate-500">
+              💡 Mẹo: Bôi đen bất kỳ từ tiếng Hàn nào để lưu nhanh vào Sổ từ vựng.
+            </p>
+          </div>
+
+          <!-- Collapsible Grammar / Vocab Hint (Especially useful for Viet -> Han) -->
+          <div class="border-t border-slate-100 dark:border-slate-800 pt-3">
+            <button id="btnToggleHint" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline">
+              <span>💡</span>
+              <span id="hintToggleText">Xem gợi ý ngữ pháp & từ khóa</span>
+            </button>
+            <div id="promptHintBox" class="hidden mt-2 p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+            </div>
+          </div>
+        </div>
+
+        <!-- Translation Input Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label for="userAnswerInput" id="inputLabel" class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Nhập bản dịch tiếng Việt của bạn
+            </label>
+            <button id="btnToggleKeyboard" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 transition">
+              <span>⌨️</span>
+              <span>Bàn phím Hangul ảo</span>
+            </button>
+          </div>
+
+          <textarea
+            id="userAnswerInput"
+            rows="3"
+            placeholder="Gõ bản dịch của bạn tại đây... (Nhấn Enter để kiểm tra, Ctrl+Enter để qua câu mới)"
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-3 text-base font-kr text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent resize-none"
+          ></textarea>
+
+          <!-- Virtual 2-Set Hangul Keyboard -->
+          <div id="virtualKeyboard" class="hidden p-3 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 select-none space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-1">
+              <span>Bàn phím tiếng Hàn (2-Set Hangul — tự động ghép âm tiết)</span>
+              <span id="shiftStateLabel" class="font-semibold text-indigo-600 dark:text-indigo-400">Thường</span>
+            </div>
+            <div id="kbRows" class="space-y-1.5"></div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex items-center gap-2">
+              <button id="btnSubmitAnswer" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition disabled:opacity-50">
+                <span>✨</span>
+                <span id="submitBtnText">Kiểm tra (Enter)</span>
+              </button>
+              <button id="btnShowAnswer" type="button" class="px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+                Xem đáp án
+              </button>
+            </div>
+
+            <button id="btnNextSentence" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+              <span>Câu tiếp theo</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- AI Grading & Error Analysis Card -->
+        <div id="gradingResultCard" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 animate-fade-in">
+          <!-- Score Header -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-3">
+              <div id="gradeScoreCircle" class="w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                9/10
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 id="gradeStatusTitle" class="font-bold text-base text-slate-900 dark:text-white">Rất tốt!</h3>
+                  <span id="gradeSourceTag" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">AI Analyzer</span>
+                </div>
+                <p id="gradeGeneralFeedback" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visual Diff Comparison -->
+          <div class="space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">So sánh trực quan (Diff View)</h4>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 text-sm font-kr leading-relaxed">
+              <div>
+                <span class="text-[11px] font-sans font-semibold text-slate-400 block mb-0.5">Bài làm của bạn:</span>
+                <div id="diffUserView" class="text-slate-800 dark:text-slate-200"></div>
+              </div>
+              <div class="pt-2 border-t border-slate-200/70 dark:border-slate-800">
+                <span class="text-[11px] font-sans font-semibold text-emerald-600 dark:text-emerald-400 block mb-0.5">Đáp án chuẩn đề xuất:</span>
+                <div id="diffCorrectView" class="selectable-kr font-semibold text-slate-900 dark:text-white"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Categorized Mistakes List -->
+          <div id="mistakesSection" class="space-y-2.5">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Phân tích lỗi sai cụ thể</h4>
+            <div id="mistakesList" class="space-y-2"></div>
+          </div>
+
+          <!-- Natural Native Alternative -->
+          <div class="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-800/60 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-indigo-700 dark:text-indigo-300">💬 Cách diễn đạt tự nhiên / Gợi ý mở rộng</span>
+              <button id="btnSpeakAlternative" type="button" class="text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-medium">🔊 Nghe câu này</button>
+            </div>
+            <p id="naturalAlternativeText" class="selectable-kr text-sm sm:text-base font-medium font-kr text-slate-900 dark:text-white"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN (35% -> 5 cols on lg, 4 cols on xl) -->
+      <aside class="lg:col-span-5 xl:col-span-4 space-y-4 lg:sticky lg:top-20">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <!-- Sidebar Tabs -->
+          <div class="grid grid-cols-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40">
+            <button type="button" data-side-tab="current" class="side-tab-btn py-3 px-3 text-xs sm:text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 transition">
+              Từ vựng câu này
+            </button>
+            <button type="button" data-side-tab="notebook" class="side-tab-btn py-3 px-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition flex items-center justify-center gap-1.5">
+              <span>Sổ từ vựng</span>
+              <span id="notebookTabBadge" class="px-1.5 py-0.2 rounded-full text-[11px] bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">0</span>
+            </button>
+          </div>
+
+          <!-- TAB 1: Current Prompt Vocabulary -->
+          <div id="sidePanelCurrent" class="p-4 space-y-3 max-h-[calc(100vh-12rem)] overflow-y-auto">
+            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+              <span>Từ khóa quan trọng trong câu</span>
+              <button id="btnAddCustomWord" type="button" class="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline">
+                + Thêm từ tự do
+              </button>
+            </div>
+            <div id="currentVocabList" class="space-y-2.5"></div>
+          </div>
+
+          <!-- TAB 2: Personal Vocabulary Notebook -->
+          <div id="sidePanelNotebook" class="hidden p-4 space-y-3 max-h-[calc(100vh-12rem)] overflow-y-auto">
+            <!-- Search & Filter -->
+            <div class="space-y-2">
+              <input
+                id="notebookSearchInput"
+                type="text"
+                placeholder="🔍 Tìm từ tiếng Hàn, nghĩa hoặc ghi chú..."
+                class="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+              <div class="flex flex-wrap items-center gap-1">
+                <button type="button" data-nb-filter="all" class="nb-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white">Tất cả</button>
+                <button type="button" data-nb-filter="new" class="nb-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Mới lưu</button>
+                <button type="button" data-nb-filter="learning" class="nb-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Đang ôn</button>
+                <button type="button" data-nb-filter="mastered" class="nb-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">Đã thuộc</button>
+              </div>
+            </div>
+
+            <!-- Export / Import Controls -->
+            <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1 pb-2 border-b border-slate-100 dark:border-slate-800 text-[11px]">
+              <div class="flex items-center gap-1.5">
+                <button id="btnExportJson" type="button" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-semibold text-slate-700 dark:text-slate-200 transition">
+                  ⬇ Export JSON
+                </button>
+                <button id="btnExportCsv" type="button" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-semibold text-slate-700 dark:text-slate-200 transition">
+                  ⬇ CSV
+                </button>
+              </div>
+              <label class="cursor-pointer px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 font-semibold text-indigo-700 dark:text-indigo-300 transition">
+                ⬆ Import JSON
+                <input id="inputImportJson" type="file" accept=".json" class="hidden" />
+              </label>
+            </div>
+
+            <!-- Saved Vocabulary Cards -->
+            <div id="notebookList" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- TAKE NOTE MODAL (Save / Edit Word in Notebook) -->
+  <div id="takeNoteModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-5 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-slate-900 dark:text-white">📒 Take Note vào Sổ từ vựng</h3>
+        <button type="button" id="btnCloseTakeNote" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg">✕</button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Từ tiếng Hàn (Hangul) *</label>
+            <input id="noteWordInput" type="text" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-kr font-bold text-base text-slate-900 dark:text-white" placeholder="예: 산책하다" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Loại từ</label>
+            <input id="notePosInput" type="text" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white" placeholder="Động từ" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nghĩa tiếng Việt *</label>
+          <input id="noteMeaningInput" type="text" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-slate-900 dark:text-white" placeholder="Đi dạo" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Câu ví dụ</label>
+          <input id="noteExampleInput" type="text" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-kr text-xs text-slate-900 dark:text-white" placeholder="공원에서 산책해요." />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-indigo-600 dark:text-indigo-400 mb-1">✍️ Ghi chú cá nhân (Mẹo nhớ, bất quy tắc, ngữ cảnh...)</label>
+          <textarea id="notePersonalInput" rows="3" class="w-full rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/40 dark:bg-indigo-950/30 px-3 py-2 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Ví dụ: Bất quy tắc ㅂ -> 반가워요; dùng với -에서..."></textarea>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="btnCancelTakeNote" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Hủy</button>
+        <button type="button" id="btnSaveTakeNote" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm">Lưu vào sổ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLASHCARD MODAL -->
+  <div id="flashcardModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h3 class="font-bold text-base text-slate-900 dark:text-white">🗂️ Ôn tập Flashcard</h3>
+          <span id="fcCounter" class="text-xs font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">1 / 1</span>
+        </div>
+        <button type="button" id="btnCloseFlashcard" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg">✕</button>
+      </div>
+
+      <!-- Card Area -->
+      <div id="fcCardContainer" class="perspective-1000 cursor-pointer select-none">
+        <div id="fcCardInner" class="relative w-full min-h-[240px] transform-style-3d">
+          <!-- Front -->
+          <div class="backface-hidden absolute inset-0 rounded-2xl bg-gradient-to-br from-indigo-50 to-slate-100 dark:from-slate-800 dark:to-slate-950 border border-indigo-200/70 dark:border-slate-700 p-6 flex flex-col items-center justify-center text-center">
+            <span id="fcPosBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 mb-3">Danh từ</span>
+            <p id="fcWordFront" class="text-3xl sm:text-4xl font-bold font-kr text-slate-900 dark:text-white mb-4">날씨</p>
+            <button id="btnFcSpeak" type="button" class="px-3 py-1.5 rounded-full bg-white/90 dark:bg-slate-800 text-xs font-semibold text-indigo-600 dark:text-indigo-300 shadow-xs hover:scale-105 transition">
+              🔊 Nghe phát âm
+            </button>
+            <span class="mt-5 text-[11px] text-slate-400">Bấm vào thẻ (hoặc phím Space) để lật</span>
+          </div>
+
+          <!-- Back -->
+          <div class="backface-hidden rotate-y-180 absolute inset-0 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/60 dark:to-slate-900 border border-emerald-200 dark:border-emerald-800/70 p-6 flex flex-col items-center justify-center text-center">
+            <p id="fcMeaningBack" class="text-xl sm:text-2xl font-bold text-emerald-800 dark:text-emerald-300 mb-2">Thời tiết</p>
+            <p id="fcExampleBack" class="text-xs sm:text-sm font-kr text-slate-700 dark:text-slate-300 mb-3">오늘 날씨가 어때요?</p>
+            <div id="fcNoteBack" class="w-full p-2.5 rounded-xl bg-white/80 dark:bg-slate-900/80 text-xs text-slate-600 dark:text-slate-300 border border-emerald-200/60 dark:border-emerald-800/50"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Flashcard Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <div class="flex items-center gap-1.5">
+          <button id="btnFcPrev" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">← Trước</button>
+          <button id="btnFcNext" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700">Sau →</button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button id="btnFcMarkLearning" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 dark:bg-amber-950 dark:text-amber-300">
+            🔄 Cần ôn thêm
+          </button>
+          <button id="btnFcMarkMastered" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-500">
+            ✅ Đã thuộc
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL (Gemini API Key) -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base text-slate-900 dark:text-white">⚙️ Cài đặt AI & Kho đề</h3>
+        <button type="button" id="btnCloseSettings" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm">
+        <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
+          Ứng dụng tích hợp sẵn <strong>105 câu luyện dịch TOPIK I, TOPIK II & Giao tiếp</strong> hoạt động ngoại tuyến (không lặp lại). Nhập <strong>Gemini API Key</strong> để mở khóa sinh câu vô hạn và AI chấm sửa lỗi chuyên sâu!
+        </p>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Gemini API Key (Tùy chọn)</label>
+          <input
+            id="apiKeyInput"
+            type="password"
+            placeholder="AIzaSy..."
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 font-mono text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+          <p class="text-[11px] text-slate-400 mt-1">Key được lưu cục bộ trên trình duyệt của bạn, không gửi đi bất kỳ server trung gian nào.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Model Gemini</label>
+          <select id="modelSelect" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-2 text-xs text-slate-900 dark:text-white">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (Khuyên dùng — Nhanh & Chuẩn)</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (Tiết kiệm token)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button type="button" id="btnClearApiKey" class="text-xs font-semibold text-rose-600 hover:underline">Xóa Key (Dùng Offline)</button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnCancelSettings" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Đóng</button>
+          <button type="button" id="btnSaveSettings" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm">Lưu cài đặt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 dark:bg-slate-800 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 animate-fade-in"></div>
+
+  <script>
+    // =========================================================================
+    // 1. EMBEDDED 105-SENTENCE BILINGUAL DATABASE
+    // =========================================================================
+    const SENTENCE_BANK = [{"id": 1, "level": "topik1", "topic": "daily", "ko": "오늘 날씨가 참 좋아서 공원에서 산책하고 싶어요.", "rom": "Oneul nalssiga cham joaseo gongwoneseo sanchaekago sipeoyo.", "vi": "Hôm nay thời tiết thật đẹp nên tôi muốn đi dạo ở công viên.", "hint": "Cấu trúc: -아/어서 (vì... nên...), -에서 (ở/tại nơi diễn ra hành động), -고 싶다 (muốn làm gì).", "vocab": [{"word": "날씨", "pos": "Danh từ", "meaning": "Thời tiết", "example": "오늘 날씨가 어때요?"}, {"word": "공원", "pos": "Danh từ", "meaning": "Công viên", "example": "집 근처에 큰 공원이 있어요."}, {"word": "산책하다", "pos": "Động từ", "meaning": "Đi dạo", "example": "저녁마다 강아지랑 산책해요."}]}, {"id": 2, "level": "topik1", "topic": "daily", "ko": "아침에 일어나자마자 따뜻한 물 한 잔을 마셔요.", "rom": "Achime ireonajamaja ttatteutan mul han janeul masyeoyo.", "vi": "Sáng nào vừa thức dậy tôi cũng uống một cốc nước ấm.", "hint": "Ngữ pháp: -자마자 (ngay sau khi...), định ngữ tính từ 따뜻한 (ấm áp).", "vocab": [{"word": "일어나다", "pos": "Động từ", "meaning": "Thức dậy", "example": "매일 7시에 일어나요."}, {"word": "따뜻하다", "pos": "Tính từ", "meaning": "Ấm áp", "example": "따뜻한 차를 마시고 싶어요."}, {"word": "한 잔", "pos": "Danh từ", "meaning": "Một cốc / một ly", "example": "커피 한 잔 주세요."}]}, {"id": 3, "level": "topik1", "topic": "daily", "ko": "주말에는 보통 집에서 쉬거나 영화를 봐요.", "rom": "Jumareneun botong jibeseo swigeona yeonghwareul bwayo.", "vi": "Vào cuối tuần tôi thường nghỉ ngơi ở nhà hoặc xem phim.", "hint": "Cấu trúc: -거나 (hoặc là... dùng để nối hai động từ/tính từ).", "vocab": [{"word": "주말", "pos": "Danh từ", "meaning": "Cuối tuần", "example": "주말 잘 보내세요!"}, {"word": "보통", "pos": "Phó từ", "meaning": "Thường, thông thường", "example": "보통 버스로 학교에 가요."}, {"word": "쉬다", "pos": "Động từ", "meaning": "Nghỉ ngơi", "example": "피곤하면 좀 쉬세요."}]}, {"id": 4, "level": "topik1", "topic": "daily", "ko": "어제 밤에 늦게 자서 지금 조금 졸려요.", "rom": "Eoje bame neutge jaseo jigeum jogeum jollyeoyo.", "vi": "Tối qua tôi ngủ muộn nên bây giờ hơi buồn ngủ.", "hint": "Từ vựng: 늦게 (muộn), 졸리다 -> 졸려요 (buồn ngủ).", "vocab": [{"word": "늦게", "pos": "Phó từ", "meaning": "Muộn, trễ", "example": "어제 집에 늦게 들어왔어요."}, {"word": "지금", "pos": "Danh từ", "meaning": "Bây giờ", "example": "지금 몇 시예요?"}, {"word": "졸리다", "pos": "Tính từ", "meaning": "Buồn ngủ", "example": "수업 시간에 너무 졸렸어요."}]}, {"id": 5, "level": "topik1", "topic": "daily", "ko": "방이 너무 지저분해서 주말에 대청소를 할 거예요.", "rom": "Bangi neomu jijeobunhaeseo jumare daecheongsoreul hal geoyeyo.", "vi": "Phòng bừa bộn quá nên cuối tuần tôi sẽ tổng vệ sinh.", "hint": "Thì tương lai: -(으)ㄹ 거예요 (sẽ làm gì).", "vocab": [{"word": "지저분하다", "pos": "Tính từ", "meaning": "Bừa bộn, bẩn", "example": "책상 위가 좀 지저분해요."}, {"word": "대청소", "pos": "Danh từ", "meaning": "Tổng vệ sinh", "example": "봄맞이 대청소를 했어요."}]}, {"id": 6, "level": "topik1", "topic": "daily", "ko": "비가 올 것 같으니까 우산을 챙겨 가세요.", "rom": "Biga ol geot gateunikka usaneul chaenggyeo gaseyo.", "vi": "Có vẻ trời sắp mưa nên bạn hãy mang theo ô nhé.", "hint": "Cấu trúc: -(으)ㄹ 것 같다 (có vẻ sẽ...), -(으)니까 (vì... nên - dùng với câu mệnh lệnh).", "vocab": [{"word": "우산", "pos": "Danh từ", "meaning": "Cái ô (dù)", "example": "우산이 없어서 비를 맞았어요."}, {"word": "챙기다", "pos": "Động từ", "meaning": "Chuẩn bị, mang theo", "example": "여권을 꼭 챙기세요."}]}, {"id": 7, "level": "topik1", "topic": "daily", "ko": "매일 저녁 운동을 하면 건강에 아주 좋아요.", "rom": "Maeil jeonyeok undongeul hamyeon geongange aju joayo.", "vi": "Nếu tập thể dục mỗi tối thì rất tốt cho sức khỏe.", "hint": "Điều kiện: -(으)면 (nếu... thì...).", "vocab": [{"word": "운동하다", "pos": "Động từ", "meaning": "Tập thể dục", "example": "헬스장에서 운동해요."}, {"word": "건강", "pos": "Danh từ", "meaning": "Sức khỏe", "example": "건강이 제일 중요해요."}]}, {"id": 8, "level": "topik1", "topic": "daily", "ko": "잠시만요, 지금 전화를 받고 있어서 나중에 다시 걸게요.", "rom": "Jamsimanyo, jigeum jeonhwareul batgo isseoseo najunge dasi geolgeyo.", "vi": "Chờ một chút nhé, bây giờ tôi đang nghe điện thoại nên lát nữa tôi sẽ gọi lại.", "hint": "Hiện tại tiếp diễn: -고 있다 (đang...), lời hứa: -(으)ㄹ게요 (tôi sẽ...).", "vocab": [{"word": "잠시만요", "pos": "Cảm thán", "meaning": "Chờ một chút ạ", "example": "잠시만요, 문 좀 열어 주세요."}, {"word": "전화를 받다", "pos": "Cụm ĐT", "meaning": "Nghe điện thoại", "example": "회의 중이라 전화를 못 받았어요."}, {"word": "나중에", "pos": "Phó từ", "meaning": "Sau này, lát nữa", "example": "나중에 같이 밥 먹어요."}]}, {"id": 9, "level": "topik1", "topic": "work", "ko": "저는 대학교에서 전자공학을 전공하고 있어요.", "rom": "Jeoneun daehakgyoeseo jeonjagonghageul jeongonghago isseoyo.", "vi": "Tôi đang theo học chuyên ngành kỹ thuật điện tử ở trường đại học.", "hint": "Từ vựng: 대학교 (trường đại học), 전공하다 (học chuyên ngành).", "vocab": [{"word": "대학교", "pos": "Danh từ", "meaning": "Trường đại học", "example": "대학교 1학년 학생이에요."}, {"word": "전공하다", "pos": "Động từ", "meaning": "Học chuyên ngành", "example": "무슨 과목을 전공하세요?"}]}, {"id": 10, "level": "topik1", "topic": "work", "ko": "한국어 시험에 합격하려고 매일 단어를 외워요.", "rom": "Hangugeo siheome hapgyeokaryeogo maeil daneoreul oewoyo.", "vi": "Để đỗ kỳ thi tiếng Hàn, ngày nào tôi cũng học thuộc từ vựng.", "hint": "Mục đích: -(으)려고 (để, nhằm mục đích...).", "vocab": [{"word": "합격하다", "pos": "Động từ", "meaning": "Thi đỗ, trúng tuyển", "example": "토픽 시험에 합격했어요!"}, {"word": "단어", "pos": "Danh từ", "meaning": "Từ vựng", "example": "새 단어를 노트에 적었어요."}, {"word": "외우다", "pos": "Động từ", "meaning": "Học thuộc lòng", "example": "전화번호를 다 외웠어요."}]}, {"id": 11, "level": "topik1", "topic": "work", "ko": "도서관이 조용해서 공부하기에 정말 편해요.", "rom": "Doseogwani joyonghaeseo gongbuhagie jeongmal pyeonhaeyo.", "vi": "Thư viện yên tĩnh nên rất thuận tiện để học bài.", "hint": "Cấu trúc: -기에 좋다/편하다 (tốt/tiện để làm gì).", "vocab": [{"word": "도서관", "pos": "Danh từ", "meaning": "Thư viện", "example": "도서관에서 책을 빌렸어요."}, {"word": "조용하다", "pos": "Tính từ", "meaning": "Yên tĩnh", "example": "우리 동네는 아주 조용해요."}, {"word": "편하다", "pos": "Tính từ", "meaning": "Thoải mái, tiện lợi", "example": "이 의자가 정말 편해요."}]}, {"id": 12, "level": "topik1", "topic": "work", "ko": "내일 중요한 발표가 있어서 밤늦게까지 준비했어요.", "rom": "Naeil jungyohan balpyoga isseoseo bamneutgekkaji junbihaesseoyo.", "vi": "Ngày mai có buổi thuyết trình quan trọng nên tôi đã chuẩn bị đến tận khuya.", "hint": "Từ vựng: 발표 (bài phát biểu/thuyết trình), 밤늦게까지 (đến tận đêm khuya).", "vocab": [{"word": "중요하다", "pos": "Tính từ", "meaning": "Quan trọng", "example": "시간 약속이 중요해요."}, {"word": "발표", "pos": "Danh từ", "meaning": "Bài thuyết trình", "example": "팀 프로젝트 발표를 잘 마쳤어요."}, {"word": "준비하다", "pos": "Động từ", "meaning": "Chuẩn bị", "example": "시험 준비를 열심히 해요."}]}, {"id": 13, "level": "topik1", "topic": "work", "ko": "이 문제가 너무 어려워서 선생님께 질문했어요.", "rom": "I munjega neomu eoryeowoseo seonsaengnimkke jilmunhaesseoyo.", "vi": "Câu hỏi này khó quá nên tôi đã hỏi thầy giáo.", "hint": "Kính ngữ gián tiếp: -께 (cho/tới người bề trên, thay cho -에게/한테).", "vocab": [{"word": "문제", "pos": "Danh từ", "meaning": "Vấn đề, câu hỏi/bài tập", "example": "수학 문제를 다 풀었어요."}, {"word": "어렵다", "pos": "Tính từ", "meaning": "Khó (bất quy tắc ㅂ)", "example": "한국어 발음이 조금 어려워요."}, {"word": "질문하다", "pos": "Động từ", "meaning": "Đặt câu hỏi", "example": "모르는 게 있으면 질문하세요."}]}, {"id": 14, "level": "topik1", "topic": "work", "ko": "오늘 회사에 일이 많아서 야근을 해야 돼요.", "rom": "Oneul hoesae iri manaseo yageuneul haeya dwaeyo.", "vi": "Hôm nay ở công ty có nhiều việc nên tôi phải tăng ca.", "hint": "Nghĩa vụ: -아/어야 되다 (phải làm gì).", "vocab": [{"word": "회사", "pos": "Danh từ", "meaning": "Công ty", "example": "집에서 회사까지 30분 걸려요."}, {"word": "야근", "pos": "Danh từ", "meaning": "Làm thêm giờ, tăng ca", "example": "이번 주는 매일 야근이에요."}]}, {"id": 15, "level": "topik1", "topic": "work", "ko": "수업이 끝난 후에 친구와 같이 점심을 먹을 거예요.", "rom": "Sueobi kkeutnan hue chinguwa gachi jeomsimeul meogeul geoyeyo.", "vi": "Sau khi tiết học kết thúc tôi sẽ ăn trưa cùng với bạn.", "hint": "Thời gian: -(으)ㄴ 후에 (sau khi đã làm gì).", "vocab": [{"word": "수업", "pos": "Danh từ", "meaning": "Tiết học, buổi học", "example": "오전 수업이 9시에 시작해요."}, {"word": "끝나다", "pos": "Động từ", "meaning": "Kết thúc", "example": "영화가 몇 시에 끝나요?"}]}, {"id": 16, "level": "topik1", "topic": "work", "ko": "컴퓨터가 갑자기 고장 나서 수리센터에 갔어요.", "rom": "Keompyuteoga gapjagi gojang naseo surisenteoe gasseoyo.", "vi": "Máy tính đột nhiên bị hỏng nên tôi đã đến trung tâm sửa chữa.", "hint": "Từ vựng: 갑자기 (đột nhiên), 고장 나다 (bị hỏng).", "vocab": [{"word": "갑자기", "pos": "Phó từ", "meaning": "Đột nhiên, bỗng nhiên", "example": "갑자기 비가 내리기 시작했어요."}, {"word": "고장 나다", "pos": "Cụm ĐT", "meaning": "Bị hỏng hóc", "example": "에어컨이 고장 났어요."}]}, {"id": 17, "level": "topik1", "topic": "food", "ko": "아이스 아메리카노 한 잔하고 치즈케이크 하나 주세요.", "rom": "Aiseu amerikanoh han janhago chijeukeikeu hana juseyo.", "vi": "Cho tôi một ly Americano đá và một cái bánh phô mai ạ.", "hint": "Liệt kê danh từ: -하고 (và / với), yêu cầu: -주세요 (hãy cho tôi...).", "vocab": [{"word": "아이스 아메리카노", "pos": "Danh từ", "meaning": "Cà phê Americano đá", "example": "한국 사람들은 겨울에도 아이스 아메리카노를 마셔요."}, {"word": "주문하다", "pos": "Động từ", "meaning": "Gọi món, đặt hàng", "example": "여기서 주문할게요."}]}, {"id": 18, "level": "topik1", "topic": "food", "ko": "이 식당은 불고기가 맛있기로 아주 유명해요.", "rom": "I sikdangeun bulgogiga masitgiro aju yumyeonghaeyo.", "vi": "Nhà hàng này rất nổi tiếng vì món thịt nướng Bulgogi ngon.", "hint": "Cấu trúc: -기로 유명하다 (nổi tiếng vì...).", "vocab": [{"word": "식당", "pos": "Danh từ", "meaning": "Nhà hàng, quán ăn", "example": "학교 앞에 맛있는 식당이 많아요."}, {"word": "유명하다", "pos": "Tính từ", "meaning": "Nổi tiếng", "example": "이 가수는 한국에서 아주 유명해요."}]}, {"id": 19, "level": "topik1", "topic": "food", "ko": "매운 음식을 잘 못 먹으니까 고추장은 조금만 넣어 주세요.", "rom": "Maeun eumsigeul jal mot meogeunikka gochujangeun jogeumman neoeo juseyo.", "vi": "Vì tôi không ăn được đồ cay nên hãy cho một chút tương ớt thôi ạ.", "hint": "Bất quy tắc ㅂ: 맵다 -> 매운 (cay), -아/어 주세요 (làm giúp tôi).", "vocab": [{"word": "맵다", "pos": "Tính từ", "meaning": "Cay", "example": "떡볶이가 너무 매워요."}, {"word": "넣다", "pos": "Động từ", "meaning": "Cho vào, bỏ vào", "example": "가방에 책을 넣었어요."}]}, {"id": 20, "level": "topik1", "topic": "food", "ko": "이 옷이 마음에 드는데 조금 더 큰 사이즈 있어요?", "rom": "I osi maeume deuneunde jogeum deo keun saijeu isseoyo?", "vi": "Tôi ưng chiếc áo này rồi nhưng có cỡ lớn hơn một chút không ạ?", "hint": "Cụm từ: 마음에 들다 (vừa ý, ưng ý), -는데 (bối cảnh dẫn nhập).", "vocab": [{"word": "마음에 들다", "pos": "Cụm từ", "meaning": "Vừa ý, ưng ý", "example": "새 가방이 정말 마음에 들어요."}, {"word": "사이즈", "pos": "Danh từ", "meaning": "Kích cỡ, size", "example": "신발 사이즈가 어떻게 되세요?"}]}, {"id": 21, "level": "topik1", "topic": "food", "ko": "계산은 카드로 할게요. 영수증도 같이 주세요.", "rom": "Gyesaneun kadeuro halgeyo. Yeongsujeungdo gachi juseyo.", "vi": "Tôi sẽ thanh toán bằng thẻ. Cho tôi xin cả hóa đơn luôn nhé.", "hint": "Phương tiện: -(으)로 (bằng thẻ / bằng tiền mặt).", "vocab": [{"word": "계산", "pos": "Danh từ", "meaning": "Sự tính tiền, thanh toán", "example": "계산은 저쪽에서 하세요."}, {"word": "영수증", "pos": "Danh từ", "meaning": "Hóa đơn, biên lai", "example": "영수증 필요하세요?"}]}, {"id": 22, "level": "topik1", "topic": "food", "ko": "마트에서 사과 다섯 개하고 우유 두 팩을 샀어요.", "rom": "Mateueseo sagwa daseot gaehago uyu du paegeul sasseoyo.", "vi": "Tôi đã mua năm quả táo và hai hộp sữa ở siêu thị.", "hint": "Số thuần Hàn đi với đơn vị đếm: 다섯 개 (5 cái), 두 팩 (2 hộp).", "vocab": [{"word": "마트", "pos": "Danh từ", "meaning": "Siêu thị", "example": "저녁에 마트에 장 보러 갈 거예요."}, {"word": "사과", "pos": "Danh từ", "meaning": "Quả táo", "example": "아침에 사과를 먹으면 좋아요."}]}, {"id": 23, "level": "topik1", "topic": "food", "ko": "이 가방은 디자인은 예쁜데 가격이 너무 비싸요.", "rom": "I gabangeun dijaineun yeppeunde gagyeogi neomu bissayo.", "vi": "Chiếc túi này thiết kế thì đẹp nhưng giá đắt quá.", "hint": "Đối lập: -은/는데 (tuy... nhưng...).", "vocab": [{"word": "가격", "pos": "Danh từ", "meaning": "Giá cả", "example": "가격이 생각보다 싸요."}, {"word": "비싸다", "pos": "Tính từ", "meaning": "Đắt", "example": "백화점 물건은 좀 비싸요."}]}, {"id": 24, "level": "topik1", "topic": "food", "ko": "배가 너무 고파서 밥 두 그릇을 다 먹었어요.", "rom": "Baega neomu gopaseo bap du geureuseul da meogeosseoyo.", "vi": "Đói bụng quá nên tôi đã ăn hết sạch hai bát cơm.", "hint": "Đơn vị đếm bát: 한 그릇, 두 그릇.", "vocab": [{"word": "배가 고프다", "pos": "Cụm TT", "meaning": "Đói bụng", "example": "점심을 안 먹어서 배가 고파요."}, {"word": "그릇", "pos": "Danh từ", "meaning": "Cái bát / đơn vị bát", "example": "국수 한 그릇 주세요."}]}, {"id": 25, "level": "topik1", "topic": "travel", "ko": "실례지만 서울역에 가려면 몇 번 버스를 타야 돼요?", "rom": "Sillyejiman seoullyeoge garyeomyeon myeot beon beoseureul taya dwaeyo?", "vi": "Xin lỗi cho hỏi, nếu muốn đến ga Seoul thì phải đi xe buýt số mấy ạ?", "hint": "Cấu trúc: -(으)려면 (nếu muốn làm gì thì...).", "vocab": [{"word": "실례지만", "pos": "Cụm từ", "meaning": "Xin lỗi nhưng (khi hỏi đường/nhờ vả)", "example": "실례지만 화장실이 어디에 있어요?"}, {"word": "타다", "pos": "Động từ", "meaning": "Đi, lên (xe, tàu)", "example": "지하철을 타고 출근해요."}]}, {"id": 26, "level": "topik1", "topic": "travel", "ko": "지하철 2호선으로 갈아타면 명동까지 빨리 갈 수 있어요.", "rom": "Jihacheol ihoseoneuro garatamyeon myeongdongkkaji ppalli gal su isseoyo.", "vi": "Nếu chuyển sang tàu điện ngầm tuyến số 2 thì có thể đến Myeongdong nhanh chóng.", "hint": "Khả năng: -(으)ㄹ 수 있다 (có thể), 갈아타다 (chuyển tuyến xe/tàu).", "vocab": [{"word": "지하철", "pos": "Danh từ", "meaning": "Tàu điện ngầm", "example": "서울은 지하철이 아주 편리해요."}, {"word": "갈아타다", "pos": "Động từ", "meaning": "Chuyển xe, đổi tuyến", "example": "사당역에서 4호선으로 갈아타세요."}]}, {"id": 27, "level": "topik1", "topic": "travel", "ko": "이번 여름방학에 친구들과 제주도로 여행을 떠날 거예요.", "rom": "Ibeon yeoreumbanghage chingudeulgwa jejudoro yeohaengeul tteonal geoyeyo.", "vi": "Kỳ nghỉ hè này tôi sẽ khởi hành đi du lịch đảo Jeju cùng với các bạn.", "hint": "Hướng di chuyển: -(으)로 (về phía / tới địa điểm).", "vocab": [{"word": "여름방학", "pos": "Danh từ", "meaning": "Kỳ nghỉ hè", "example": "여름방학 때 뭐 할 거예요?"}, {"word": "떠나다", "pos": "Động từ", "meaning": "Rời đi, khởi hành", "example": "비행기가 10시에 떠나요."}]}, {"id": 28, "level": "topik1", "topic": "travel", "ko": "길이 많이 막혀서 약속 시간에 10분쯤 늦었어요.", "rom": "Giri mani makhyeoseo yaksok sigane sipbunjjeum neujeosseoyo.", "vi": "Đường tắc quá nên tôi đã trễ hẹn khoảng 10 phút.", "hint": "Cụm từ: 길이 막히다 (tắc đường), -쯤 (khoảng chừng).", "vocab": [{"word": "길이 막히다", "pos": "Cụm ĐT", "meaning": "Tắc đường, kẹt xe", "example": "출근 시간에는 길이 항상 막혀요."}, {"word": "약속 시간", "pos": "Danh từ", "meaning": "Giờ hẹn", "example": "약속 시간을 잘 지켜야 해요."}]}, {"id": 29, "level": "topik1", "topic": "travel", "ko": "사거리에서 오른쪽으로 돌면 바로 편의점이 보여요.", "rom": "Sageorieseo oreunjjogeuro dolmyeon baro pyeonuijeomi boyeoyo.", "vi": "Nếu rẽ phải ở ngã tư thì sẽ thấy cửa hàng tiện lợi ngay.", "hint": "Phương hướng: 오른쪽으로 (về bên phải), 왼쪽으로 (về bên trái).", "vocab": [{"word": "사거리", "pos": "Danh từ", "meaning": "Ngã tư", "example": "앞에 보이는 사거리에서 건너세요."}, {"word": "편의점", "pos": "Danh từ", "meaning": "Cửa hàng tiện lợi", "example": "편의점에서 삼각김밥을 샀어요."}]}, {"id": 30, "level": "topik1", "topic": "travel", "ko": "한국에 가면 경복궁에서 한복을 입고 사진을 찍고 싶어요.", "rom": "Hanguge gamyeon gyeongbokgungeseo hanbogeul ipgo sajineul jjikgo sipeoyo.", "vi": "Nếu đến Hàn Quốc tôi muốn mặc Hanbok ở cung Gyeongbok và chụp ảnh.", "hint": "Cụm động từ: 옷을 입다 (mặc quần áo), 사진을 찍다 (chụp ảnh).", "vocab": [{"word": "한복", "pos": "Danh từ", "meaning": "Trang phục truyền thống Hàn Quốc", "example": "한복 색깔이 정말 곱네요."}, {"word": "사진을 찍다", "pos": "Cụm ĐT", "meaning": "Chụp ảnh", "example": "여기서 사진 한 장 찍어도 돼요?"}]}, {"id": 31, "level": "topik1", "topic": "travel", "ko": "호텔에서 공항까지 택시로 가면 얼마쯤 나와요?", "rom": "Hotereseo gonghangkkaji taeksiro gamyeon eolmajjeum nawayo?", "vi": "Từ khách sạn ra sân bay nếu đi taxi thì hết khoảng bao nhiêu tiền ạ?", "hint": "Từ điểm A đến B: A에서 B까지.", "vocab": [{"word": "공항", "pos": "Danh từ", "meaning": "Sân bay", "example": "인천공항에 도착했어요."}, {"word": "얼마쯤", "pos": "Từ để hỏi", "meaning": "Khoảng bao nhiêu", "example": "시간이 얼마쯤 걸릴까요?"}]}, {"id": 32, "level": "topik1", "topic": "travel", "ko": "여권을 잃어버리지 않도록 가방 안쪽에 잘 넣었어요.", "rom": "Yeogwoneul ireobeoriji antorok gabang anjjoge jal neoeosseoyo.", "vi": "Để không làm mất hộ chiếu, tôi đã cất kỹ vào ngăn trong của túi.", "hint": "Mục đích phủ định: -지 않도록 (để không...).", "vocab": [{"word": "여권", "pos": "Danh từ", "meaning": "Hộ chiếu", "example": "출국할 때 여권을 보여 주세요."}, {"word": "잃어버리다", "pos": "Động từ", "meaning": "Đánh mất, làm mất", "example": "지갑을 잃어버려서 걱정이에요."}]}, {"id": 33, "level": "topik1", "topic": "emotion", "ko": "오랜만에 고향 친구를 만나서 정말 반가웠어요.", "rom": "Oraenmane gohyang chingureul mannaseo jeongmal bangawosseoyo.", "vi": "Lâu rồi mới gặp lại bạn cùng quê nên tôi thật sự rất vui.", "hint": "Bất quy tắc ㅂ: 반갑다 -> 반가웠어요 (vui mừng khi gặp).", "vocab": [{"word": "오랜만에", "pos": "Phó từ", "meaning": "Lâu rồi mới", "example": "오랜만에 영화를 봤어요."}, {"word": "반갑다", "pos": "Tính từ", "meaning": "Vui mừng (khi gặp gỡ)", "example": "만나서 반갑습니다."}]}, {"id": 34, "level": "topik1", "topic": "emotion", "ko": "오늘 하루도 정말 수고하셨습니다. 푹 쉬세요!", "rom": "Oneul harudo jeongmal sugohasyeotseumnida. Puk swiseyo!", "vi": "Hôm nay bạn cũng đã vất vả rồi. Hãy nghỉ ngơi thật tốt nhé!", "hint": "Câu chào cuối ngày lịch sự: 수고하셨습니다.", "vocab": [{"word": "수고하다", "pos": "Động từ", "meaning": "Vất vả, cố gắng làm việc", "example": "오늘도 수고 많았어요."}, {"word": "푹 쉬다", "pos": "Cụm ĐT", "meaning": "Nghỉ ngơi trọn vẹn, ngủ một giấc ngon", "example": "주말에 집에서 푹 쉬었어요."}]}, {"id": 35, "level": "topik1", "topic": "emotion", "ko": "한국 노래를 들으면 기분이 금방 좋아져요.", "rom": "Hanguk noraereul deureumyeon gibuni geumbang joajyeoyo.", "vi": "Hễ nghe nhạc Hàn Quốc là tâm trạng tôi tốt lên ngay lập tức.", "hint": "Biến đổi trạng thái: -아/어지다 (trở nên, trở thành).", "vocab": [{"word": "기분", "pos": "Danh từ", "meaning": "Tâm trạng", "example": "오늘 기분이 어때요?"}, {"word": "금방", "pos": "Phó từ", "meaning": "Ngay lập tức, chẳng mấy chốc", "example": "금방 갈 테니까 조금만 기다려요."}]}, {"id": 36, "level": "topik1", "topic": "emotion", "ko": "생일 선물을 받아서 너무 기쁘고 감사했어요.", "rom": "Saengil seonmureul badaseo neomu gippeugo gamsahaesseoyo.", "vi": "Nhận được quà sinh nhật nên tôi rất vui và biết ơn.", "hint": "Nối hai tính từ: -고 (và).", "vocab": [{"word": "선물", "pos": "Danh từ", "meaning": "Món quà", "example": "친구한테 줄 선물을 샀어요."}, {"word": "기쁘다", "pos": "Tính từ", "meaning": "Vui sướng, hạnh phúc", "example": "좋은 소식을 들어서 기뻐요."}]}, {"id": 37, "level": "topik1", "topic": "emotion", "ko": "무슨 걱정 있어요? 표정이 안 좋아 보여요.", "rom": "Museun geokjeong isseoyo? Pyojeongi an joa boyeoyo.", "vi": "Bạn có chuyện gì lo lắng à? Trông sắc mặt bạn không được tốt.", "hint": "Phỏng đoán qua vẻ ngoài: -아/어 보이다 (trông có vẻ...).", "vocab": [{"word": "걱정", "pos": "Danh từ", "meaning": "Sự lo lắng", "example": "너무 걱정하지 마세요."}, {"word": "표정", "pos": "Danh từ", "meaning": "Biểu cảm, nét mặt", "example": "밝은 표정으로 인사했어요."}]}, {"id": 38, "level": "topik1", "topic": "emotion", "ko": "약속에 늦어서 친구에게 진심으로 사과했어요.", "rom": "Yaksoge neujeoseo chinguege jinsimeuro sagwahaesseoyo.", "vi": "Vì đến muộn cuộc hẹn nên tôi đã chân thành xin lỗi bạn.", "hint": "Lưu ý: 사과하다 vừa có nghĩa là 'xin lỗi' vừa là danh từ 'quả táo'.", "vocab": [{"word": "진심으로", "pos": "Phó từ", "meaning": "Một cách chân thành", "example": "진심으로 축하합니다."}, {"word": "사과하다", "pos": "Động từ", "meaning": "Xin lỗi", "example": "잘못했으면 빨리 사과하세요."}]}, {"id": 39, "level": "topik1", "topic": "emotion", "ko": "처음에는 낯설었지만 지금은 여기 생활에 익숙해졌어요.", "rom": "Cheoeumeneun natseoreotjiman jigeumeun yeogi saenghware iksukhaejyeosseoyo.", "vi": "Ban đầu tuy còn lạ lẫm nhưng bây giờ tôi đã quen với cuộc sống ở đây rồi.", "hint": "Đối lập: -지만 (nhưng), -에 익숙해지다 (trở nên quen với...).", "vocab": [{"word": "낯설다", "pos": "Tính từ", "meaning": "Lạ lẫm, xa lạ", "example": "낯선 곳에서는 조심해야 해요."}, {"word": "익숙해지다", "pos": "Động từ", "meaning": "Trở nên quen thuộc", "example": "한국 생활에 많이 익숙해졌어요."}]}, {"id": 40, "level": "topik1", "topic": "emotion", "ko": "힘들 때마다 가족 사진을 보면서 힘을 내요.", "rom": "Himdeul ttaemada gajok sajineul bomyeonseo himeul naeyo.", "vi": "Mỗi khi mệt mỏi tôi vừa ngắm ảnh gia đình vừa tiếp thêm sức mạnh.", "hint": "Cấu trúc: -(으)ㄹ 때마다 (mỗi khi...), -(으)면서 (vừa... vừa...).", "vocab": [{"word": "힘들다", "pos": "Tính từ", "meaning": "Mệt mỏi, vất vả", "example": "오늘 하루 많이 힘들었죠?"}, {"word": "힘을 내다", "pos": "Cụm ĐT", "meaning": "Cố lên, lấy lại tinh thần", "example": "포기하지 말고 힘내세요!"}]}, {"id": 41, "level": "topik2", "topic": "daily", "ko": "요즘 환경 보호를 위해 일회용품 사용을 줄이려고 노력하고 있어요.", "rom": "Yojeum hwangyeong bohoreul wihae ilhoeyongpum sayongeul juriryeogo noryeokago isseoyo.", "vi": "Dạo này để bảo vệ môi trường, tôi đang nỗ lực giảm việc sử dụng đồ dùng một lần.", "hint": "Cấu trúc trung cấp: -을/를 위해 (vì/để...), -(으)려고 노력하다 (nỗ lực để...).", "vocab": [{"word": "환경 보호", "pos": "Danh từ", "meaning": "Bảo vệ môi trường", "example": "환경 보호는 우리 모두의 책임이에요."}, {"word": "일회용품", "pos": "Danh từ", "meaning": "Đồ dùng một lần", "example": "카페에서 일회용품 대신 텀블러를 써요."}, {"word": "줄이다", "pos": "Động từ", "meaning": "Cắt giảm, làm giảm", "example": "지출을 줄여야 돈을 모을 수 있어요."}]}, {"id": 42, "level": "topik2", "topic": "daily", "ko": "규칙적인 생활 습관을 기르면 피로가 훨씬 덜 쌓여요.", "rom": "Gyuchikjeogin saenghwal seupgwaneul gireumyeon piroga hwolssin deol ssayeoyo.", "vi": "Nếu rèn luyện thói quen sinh hoạt điều độ thì sự mệt mỏi sẽ tích tụ ít hơn hẳn.", "hint": "Từ vựng: 습관을 기르다 (nuôi dưỡng thói quen), 쌓이다 (bị tích tụ).", "vocab": [{"word": "규칙적이다", "pos": "Tính từ", "meaning": "Có quy tắc, điều độ", "example": "규칙적인 식사가 건강에 좋아요."}, {"word": "습관", "pos": "Danh từ", "meaning": "Thói quen", "example": "나쁜 습관을 고치기는 쉽지 않아요."}, {"word": "쌓이다", "pos": "Động từ", "meaning": "Tích tụ, chất đống", "example": "스트레스가 쌓이면 운동을 해요."}]}, {"id": 43, "level": "topik2", "topic": "daily", "ko": "급하게 서두르다 보면 오히려 실수하기 쉬우니까 침착하게 처리하세요.", "rom": "Geupage seodureuda bomyeon ohiryeo silsuhagi swiunikka chimchakage cheorihaseyo.", "vi": "Nếu cứ vội vàng hấp tấp thì ngược lại rất dễ mắc sai lầm nên hãy bình tĩnh xử lý.", "hint": "Ngữ pháp: -다 보면 (nếu cứ làm gì một hồi thì...), -기 쉽다 (dễ bị...).", "vocab": [{"word": "서두르다", "pos": "Động từ", "meaning": "Vội vàng, hấp tấp", "example": "아직 시간이 있으니까 서두르지 마세요."}, {"word": "오히려", "pos": "Phó từ", "meaning": "Ngược lại, trái lại", "example": "약을 먹었는데 오히려 더 아파요."}, {"word": "침착하다", "pos": "Tính từ", "meaning": "Bình tĩnh, điềm tĩnh", "example": "위기 상황에서도 침착하게 행동했어요."}]}, {"id": 44, "level": "topik2", "topic": "daily", "ko": "인터넷 쇼핑이 편리하긴 하지만 직접 보고 사는 것만 못할 때도 있어요.", "rom": "Inteonet syopingi pyeollihagin hajiman jikjeop bogo saneun geotman motal ttaedo isseoyo.", "vi": "Mua sắm trực tuyến tuy tiện lợi thật nhưng cũng có lúc không bằng việc xem tận mắt rồi mua.", "hint": "Ngữ pháp: -기는 하지만 (tuy... nhưng...), -만 못하다 (không bằng...).", "vocab": [{"word": "직접", "pos": "Phó từ", "meaning": "Trực tiếp, tận tay", "example": "제가 직접 만든 케이크예요."}, {"word": "편리하다", "pos": "Tính từ", "meaning": "Tiện lợi", "example": "교통이 편리한 곳에 살고 싶어요."}]}, {"id": 45, "level": "topik2", "topic": "daily", "ko": "스마트폰 사용 시간을 줄이기 위해 잠들기 한 시간 전에는 화면을 안 봐요.", "rom": "Seumateupon sayong siganeul jurigi wihae jamdeulgi han sigan jeoneneun hwamyeoneul an bwayo.", "vi": "Để giảm thời gian dùng điện thoại thông minh, trước khi ngủ một tiếng tôi không nhìn màn hình.", "hint": "Cấu trúc: -기 위해 (để...), -기 전에 (trước khi...).", "vocab": [{"word": "잠들다", "pos": "Động từ", "meaning": "Chìm vào giấc ngủ", "example": "어제는 피곤해서 바로 잠들었어요."}, {"word": "화면", "pos": "Danh từ", "meaning": "Màn hình", "example": "노트북 화면이 너무 밝아요."}]}, {"id": 46, "level": "topik2", "topic": "daily", "ko": "이사할 집을 고를 때는 교통편뿐만 아니라 주변 치안도 꼼꼼히 따져 봐야 해요.", "rom": "Isahal jibeul goreul ttaeneun gyotongpyeonppunman anira jubyeon chiando kkomkkomhi ttajyeo bwaya haeyo.", "vi": "Khi chọn nhà để chuyển đến, không chỉ phương tiện giao thông mà cả an ninh xung quanh cũng phải xem xét kỹ lưỡng.", "hint": "Cấu trúc TOPIK II: -뿐만 아니라 (không những... mà còn...).", "vocab": [{"word": "치안", "pos": "Danh từ", "meaning": "Trị an, an ninh", "example": "이 지역은 밤에도 치안이 좋은 편이에요."}, {"word": "꼼꼼히", "pos": "Phó từ", "meaning": "Tỉ mỉ, kỹ lưỡng", "example": "계약서 내용을 꼼꼼히 읽어 보세요."}]}, {"id": 47, "level": "topik2", "topic": "daily", "ko": "날씨가 갑자기 추워지는 바람에 감기에 걸린 사람이 늘어났어요.", "rom": "Nalssiga gapjagi chuwojineun barame gamgie geollin sarami neureonasseoyo.", "vi": "Vì thời tiết đột ngột trở lạnh nên số người bị cảm cúm đã tăng lên.", "hint": "Nguyên nhân tiêu cực/bất ngờ: -는 바람에 (vì... nên dẫn đến kết quả không mong muốn).", "vocab": [{"word": "감기에 걸리다", "pos": "Cụm ĐT", "meaning": "Bị cảm lạnh", "example": "옷을 얇게 입어서 감기에 걸렸어요."}, {"word": "늘어나다", "pos": "Động từ", "meaning": "Tăng lên", "example": "온라인 강의 수강생이 크게 늘어났어요."}]}, {"id": 48, "level": "topik2", "topic": "work", "ko": "인공지능 기술이 발전함에 따라 자동화 분야의 인재 수요가 급증하고 있습니다.", "rom": "Ingongjineung gisuri baljeonham에 ttara jadonghwa bunyaui injae suyoga geupjeunghago itseumnida.", "vi": "Cùng với sự phát triển của công nghệ trí tuệ nhân tạo, nhu cầu nhân tài trong lĩnh vực tự động hóa đang tăng vọt.", "hint": "Cấu trúc văn viết/tin tức: -(으)ㅁ에 따라 (theo sự..., cùng với việc...).", "vocab": [{"word": "인공지능", "pos": "Danh từ", "meaning": "Trí tuệ nhân tạo (AI)", "example": "인공지능을 활용한 프로그램이 많아졌어요."}, {"word": "자동화", "pos": "Danh từ", "meaning": "Tự động hóa", "example": "공장 자동화 시스템을 연구하고 있어요."}, {"word": "급증하다", "pos": "Động từ", "meaning": "Tăng vọt, tăng nhanh", "example": "해외 여행객 수가 급증했습니다."}]}, {"id": 49, "level": "topik2", "topic": "work", "ko": "회의 자료를 미리 검토해 둔 덕분에 질문에 막힘없이 대답할 수 있었어요.", "rom": "Hoeui jaryoreul miri geomtohae dun deokbune jilmune makhimeopsi daedapal su isseosseoyo.", "vi": "Nhờ đã xem trước tài liệu cuộc họp nên tôi có thể trả lời các câu hỏi trôi chảy không vấp váp.", "hint": "Cấu trúc: -아/어 두다 (làm sẵn để đó), -은/는 덕분에 (nhờ vào...).", "vocab": [{"word": "검토하다", "pos": "Động từ", "meaning": "Kiểm tra, xem xét", "example": "제안서를 다시 한번 검토해 주세요."}, {"word": "덕분에", "pos": "Danh từ", "meaning": "Nhờ có, nhờ vào", "example": "선생님 덕분에 한국어가 많이 늘었어요."}, {"word": "막힘없이", "pos": "Phó từ", "meaning": "Trôi chảy, không vấp váp", "example": "원고를 안 보고도 막힘없이 발표했어요."}]}, {"id": 50, "level": "topik2", "topic": "work", "ko": "이론만 공부하는 것보다 직접 프로젝트를 만들어 보는 것이 실력 향상에 훨씬 도움이 돼요.", "rom": "Ironman gongbuhaneun geotboda jikjeop peurojekteureul mandeureo boneun geosi sillyeok hyangsange hwolssin doumi dwaeyo.", "vi": "So với việc chỉ học lý thuyết thì tự tay làm dự án giúp ích cho việc nâng cao năng lực hơn hẳn.", "hint": "Cấu trúc: -아/어 보다 (thử làm gì), -에 도움이 되다 (có ích cho...).", "vocab": [{"word": "이론", "pos": "Danh từ", "meaning": "Lý thuyết", "example": "이론과 실습을 함께 배워요."}, {"word": "실력 향상", "pos": "Danh từ", "meaning": "Sự nâng cao năng lực/trình độ", "example": "꾸준한 연습이 실력 향상의 비결이에요."}]}, {"id": 51, "level": "topik2", "topic": "work", "ko": "마감 기한을 맞추기 위해 팀원들이 밤늦게까지 서로 역할을 나누어 작업했어요.", "rom": "Magam gihaneul matchugi wihae timwondeuri bamneutgekkaji seoro yeokareul nanueo jageopaesseoyo.", "vi": "Để kịp thời hạn chót, các thành viên trong nhóm đã chia vai trò cho nhau làm việc đến tận khuya.", "hint": "Từ vựng: 마감 기한 (hạn chót / deadline), 역할을 나누다 (phân chia vai trò).", "vocab": [{"word": "마감 기한", "pos": "Danh từ", "meaning": "Thời hạn chót (deadline)", "example": "보고서 마감 기한이 내일까지예요."}, {"word": "역할", "pos": "Danh từ", "meaning": "Vai trò", "example": "각자 맡은 역할에 최선을 다했어요."}]}, {"id": 52, "level": "topik2", "topic": "work", "ko": "면접관의 예상치 못한 질문에 잠시 당황했지만 이내 침착하게 답변을 이어 갔어요.", "rom": "Myeonjeopgwanui yesangchi motan jilmune jamsi danghwanghaetjiman inae chimchakage dapbyeoneul ieo gasseoyo.", "vi": "Trước câu hỏi bất ngờ của người phỏng vấn tôi có hơi bối rối một chút nhưng ngay sau đó đã bình tĩnh trả lời tiếp.", "hint": "Từ vựng: 당황하다 (bối rối, lúng túng), 이내 (ngay sau đó).", "vocab": [{"word": "당황하다", "pos": "Động từ", "meaning": "Bối rối, lúng túng", "example": "갑작스러운 연락에 조금 당황했어요."}, {"word": "답변", "pos": "Danh từ", "meaning": "Câu trả lời, sự hồi đáp", "example": "정확한 답변을 기다리겠습니다."}]}, {"id": 53, "level": "topik2", "topic": "work", "ko": "외국어를 유창하게 구사하려면 매일 조금씩이라도 꾸준히 노출되는 환경이 중요합니다.", "rom": "Oegugeoreul yuchanghage gusaharyeomyeon maeil jogeumssigirado kkujunhi nochuldoeneun hwangyeongi jungyohamnida.", "vi": "Để sử dụng thành thạo ngoại ngữ, môi trường tiếp xúc đều đặn dù chỉ một chút mỗi ngày rất quan trọng.", "hint": "Cấu trúc: -(으)라도 (dù chỉ là...), 꾸준히 (đều đặn, bền bỉ).", "vocab": [{"word": "유창하다", "pos": "Tính từ", "meaning": "Lưu loát, trôi chảy", "example": "한국어를 원어민처럼 유창하게 해요."}, {"word": "꾸준히", "pos": "Phó từ", "meaning": "Đều đặn, kiên trì", "example": "매일 꾸준히 단어를 암기해요."}]}, {"id": 54, "level": "topik2", "topic": "work", "ko": "실패를 두려워해서 도전조차 하지 않는다면 아무런 변화도 기대할 수 없어요.", "rom": "Silpaereul duryeowohaeseo dojeonjocha haji anneundamyeon amureon byeonhwado gidaehal su eopseoyo.", "vi": "Nếu vì sợ thất bại mà ngay cả thử thách cũng không dám làm thì không thể kỳ vọng bất kỳ sự thay đổi nào.", "hint": "Tiểu từ nhấn mạnh: -조차 (ngay cả... cũng không).", "vocab": [{"word": "두려워하다", "pos": "Động từ", "meaning": "Sợ hãi, e ngại", "example": "새로운 시작을 두려워하지 마세요."}, {"word": "도전하다", "pos": "Động từ", "meaning": "Thử thách, dấn thân", "example": "새로운 분야에 도전해 보고 싶어요."}]}, {"id": 55, "level": "topik2", "topic": "work", "ko": "이번 실험 결과는 우리가 처음에 세웠던 가설과 거의 일치하는 것으로 나타났습니다.", "rom": "Ibeon silheom gyeolgwaneun uriga cheoeume sewotdeon gaseolgwa geoui ilchihaneun geoseuro natanatseumnida.", "vi": "Kết quả thí nghiệm lần này cho thấy gần như trùng khớp với giả thuyết chúng tôi đặt ra ban đầu.", "hint": "Hồi tưởng quá khứ: -았/었던 (đã từng...), -는 것으로 나타나다 (được cho thấy là...).", "vocab": [{"word": "실험", "pos": "Danh từ", "meaning": "Thí nghiệm", "example": "실험 데이터를 정확하게 기록했어요."}, {"word": "일치하다", "pos": "Động từ", "meaning": "Trùng khớp, nhất trí", "example": "두 사람의 의견이 완전히 일치해요."}]}, {"id": 56, "level": "topik2", "topic": "work", "ko": "업무 효율을 높이기 위해 불필요한 절차를 간소화하기로 결정했어요.", "rom": "Eommu hyoyureul nopigi wihae bulpiryohan jeolchareul gansohwahagiro gyeoljeonghaesseoyo.", "vi": "Để nâng cao hiệu suất công việc, chúng tôi đã quyết định đơn giản hóa các thủ tục không cần thiết.", "hint": "Quyết định: -기로 결정하다 (quyết định làm gì).", "vocab": [{"word": "효율", "pos": "Danh từ", "meaning": "Hiệu suất, hiệu quả", "example": "시간 관리가 업무 효율을 높여 줘요."}, {"word": "절차", "pos": "Danh từ", "meaning": "Thủ tục, quy trình", "example": "등록 절차가 생각보다 간단해요."}]}, {"id": 57, "level": "topik2", "topic": "travel", "ko": "성수기에는 항공권 가격이 크게 오르기 때문에 최소 두 달 전에 예약하는 편이 좋아요.", "rom": "Seongsugieneun hanggonggwon gagyeogi keuge oreugi ttaemune choeso du dal jeone yeyakaneun pyeoni joayo.", "vi": "Vào mùa cao điểm giá vé máy bay tăng mạnh nên đặt trước tối thiểu hai tháng vẫn tốt hơn.", "hint": "Khuyên nhủ: -(으)ㄴ/는 편이 좋다 (nên làm gì thì tốt hơn).", "vocab": [{"word": "성수기", "pos": "Danh từ", "meaning": "Mùa cao điểm", "example": "여름 휴가철은 여행 성수기예요."}, {"word": "항공권", "pos": "Danh từ", "meaning": "Vé máy bay", "example": "왕복 항공권을 미리 예매했어요."}]}, {"id": 58, "level": "topik2", "topic": "travel", "ko": "유명한 관광지도 좋지만 현지인들이 자주 찾는 골목 식당에 가 보는 게 더 매력적이에요.", "rom": "Yumyeonghan gwangwangjido jotjiman hyeonjiindeuri jaju channeun golmok sikdange ga boneun ge deo maeryeokjeogieyo.", "vi": "Địa điểm du lịch nổi tiếng cũng hay nhưng việc thử ghé những quán ăn trong ngõ mà người bản địa hay tìm đến còn hấp dẫn hơn.", "hint": "Từ vựng: 현지인 (người bản địa), 매력적이다 (cuốn hút, hấp dẫn).", "vocab": [{"word": "관광지", "pos": "Danh từ", "meaning": "Địa điểm du lịch", "example": "주말이라 관광지에 사람이 붐볐어요."}, {"word": "현지인", "pos": "Danh từ", "meaning": "Người bản địa", "example": "현지인 맛집을 추천받았어요."}]}, {"id": 59, "level": "topik2", "topic": "travel", "ko": "낯선 나라를 여행할 때는 그 나라의 기본적인 예절과 문화를 미리 이해하고 가는 것이 예의예요.", "rom": "Natseon narareul yeohaenghal ttaeneun geu naraui gibonjeogin yejeolgwa munhwareul miri ihaehago ganeun geosi yeuieyo.", "vi": "Khi du lịch ở một đất nước xa lạ, việc tìm hiểu trước lễ nghi và văn hóa cơ bản của nước đó là phép lịch sự.", "hint": "Từ vựng: 예절 (lễ nghi, phép tắc), 예의 (lịch sự).", "vocab": [{"word": "예절", "pos": "Danh từ", "meaning": "Lễ nghi, phép tắc", "example": "한국의 식사 예절을 배웠어요."}, {"word": "문화", "pos": "Danh từ", "meaning": "Văn hóa", "example": "서로 다른 문화를 존중해야 해요."}]}, {"id": 60, "level": "topik2", "topic": "travel", "ko": "기차 출발 시각까지 5분밖에 안 남아서 캐리어를 끌고 전력으로 달렸어요.", "rom": "Gicha chulbal sigakkkaji obunbakke an namaseo kaerieoreul kkeulgo jeollyeogeuro dallyeosseoyo.", "vi": "Đến giờ tàu khởi hành chỉ còn vỏn vẹn 5 phút nên tôi kéo vali chạy hết tốc lực.", "hint": "Cấu trúc: -밖에 + phủ định (chỉ có... mà thôi).", "vocab": [{"word": "출발하다", "pos": "Động từ", "meaning": "Khởi hành, xuất phát", "example": "버스가 정시에 출발했어요."}, {"word": "남다", "pos": "Động từ", "meaning": "Còn lại, dư lại", "example": "방학이 일주일밖에 안 남았어요."}]}, {"id": 61, "level": "topik2", "topic": "travel", "ko": "해외 공연 티켓을 예매하려고 오픈 시간에 맞춰서 사이트에 접속했지만 순식간에 매진되었어요.", "rom": "Haeoe gongyeon tikeseul yemaeharyeogo opeun sigane matchwoseo saiteue jeopsokaetjiman sunsikkane maejindoeeosseoyo.", "vi": "Tôi đã canh đúng giờ mở bán để đặt vé concert nước ngoài nhưng vé đã bán hết sạch trong chớp mắt.", "hint": "Từ vựng: 예매하다 (đặt vé trước), 매진되다 (bán hết vé / sold out).", "vocab": [{"word": "예매하다", "pos": "Động từ", "meaning": "Đặt vé trước", "example": "콘서트 티켓 예매에 성공했어요!"}, {"word": "순식간에", "pos": "Phó từ", "meaning": "Trong chớp mắt, thoáng chốc", "example": "티켓이 순식간에 다 팔렸어요."}, {"word": "매진되다", "pos": "Động từ", "meaning": "Bán hết sạch (hết vé)", "example": "인기 좌석은 벌써 매진되었어요."}]}, {"id": 62, "level": "topik2", "topic": "travel", "ko": "일정이 너무 빡빡하면 여행의 즐거움을 제대로 느끼기 어려우니 여유 있게 계획하세요.", "rom": "Iljeongi neomu ppakppakamyeon yeohaengui jeulgeoumeul jedaero neukkigi eoryeouni yeoyu itge gyehoekaseyo.", "vi": "Nếu lịch trình dày đặc quá thì khó cảm nhận trọn vẹn niềm vui du lịch nên hãy lên kế hoạch thong thả nhé.", "hint": "Từ vựng: 빡빡하다 (dày đặc, sít sao), 여유 있다 (thong thả, dư dả).", "vocab": [{"word": "일정", "pos": "Danh từ", "meaning": "Lịch trình", "example": "다음 주 출장 일정을 확인했어요."}, {"word": "여유", "pos": "Danh từ", "meaning": "Sự thong thả, dư dả", "example": "마음의 여유를 가지세요."}]}, {"id": 63, "level": "topik2", "topic": "travel", "ko": "환율이 계속 변동하고 있어서 출국하기 전에 미리 조금씩 환전해 두는 게 유리해요.", "rom": "Hwanyuri gyesok byeondonghago isseoseo chulgukagi jeone miri jogeumssik hwanjeonhae duneun ge yurihaeyo.", "vi": "Tỷ giá hối đoái đang biến động liên tục nên trước khi xuất cảnh đổi tiền dần một ít sẽ có lợi hơn.", "hint": "Từ vựng: 환율 (tỷ giá), 환전하다 (đổi ngoại tệ), 유리하다 (có lợi).", "vocab": [{"word": "환전하다", "pos": "Động từ", "meaning": "Đổi tiền (ngoại tệ)", "example": "은행에서 원화로 환전했어요."}, {"word": "유리하다", "pos": "Tính từ", "meaning": "Có lợi, thuận lợi", "example": "조건이 우리 쪽에 유리해요."}]}, {"id": 64, "level": "topik2", "topic": "food", "ko": "물가가 워낙 많이 올라서 외식하는 대신 집에서 직접 요리해 먹는 사람이 늘고 있어요.", "rom": "Mulgaga wonak mani ollaseo oesikaneun daesin jibeseo jikjeop yorihae meongneun sarami neulgo isseoyo.", "vi": "Vật giá leo thang quá mức nên thay vì ăn ngoài, số người tự nấu ăn ở nhà đang tăng lên.", "hint": "Cấu trúc: -는 대신(에) (thay vì làm gì thì...).", "vocab": [{"word": "물가", "pos": "Danh từ", "meaning": "Vật giá, giá cả sinh hoạt", "example": "요즘 식료품 물가가 많이 올랐어요."}, {"word": "외식하다", "pos": "Động từ", "meaning": "Đi ăn ngoài (nhà hàng)", "example": "주말에는 가족들과 외식해요."}]}, {"id": 65, "level": "topik2", "topic": "food", "ko": "겉은 바삭하고 속은 촉촉해서 한 번 맛보면 멈출 수 없는 맛이에요.", "rom": "Geoteun basakago sogeun chokchokaeseo han beon matbomyeon meomchul su eomneun masieyo.", "vi": "Bên ngoài giòn rụm còn bên trong ẩm mềm nên một khi đã nếm thử thì không thể dừng lại được.", "hint": "Tính từ miêu tả món ăn: 바삭하다 (giòn), 촉촉하다 (ẩm mềm).", "vocab": [{"word": "바삭하다", "pos": "Tính từ", "meaning": "Giòn rụm", "example": "튀김이 아주 바삭하고 맛있어요."}, {"word": "촉촉하다", "pos": "Tính từ", "meaning": "Ẩm mềm, mọng nước", "example": "빵 속이 촉촉해서 부드러워요."}]}, {"id": 66, "level": "topik2", "topic": "food", "ko": "건강을 생각해서 설탕이나 소금 같은 조미료는 최대한 적게 넣으려고 해요.", "rom": "Geongangeul saenggakaeseo seoltangina sogeum gateun jomiryoneun choedaehan jeokge neoeuryeogo haeyo.", "vi": "Vì nghĩ cho sức khỏe nên tôi cố gắng cho ít gia vị như đường hay muối nhất có thể.", "hint": "Từ vựng: 조미료 (gia vị), 최대한 (tối đa, hết mức có thể).", "vocab": [{"word": "조미료", "pos": "Danh từ", "meaning": "Gia vị nêm nếm", "example": "천연 조미료만 사용해서 요리해요."}, {"word": "최대한", "pos": "Phó từ", "meaning": "Tối đa, hết mức có thể", "example": "최대한 빨리 연락드릴게요."}]}, {"id": 67, "level": "topik2", "topic": "food", "ko": "제품의 품질이 아무리 뛰어나더라도 가격이 합리적이지 않으면 소비자의 선택을 받기 어려워요.", "rom": "Jepumui pumjiri amuri ttwieonadeorado gagyeogi hamnijeogiji aneumyeon sobijaui seontaegeul batgi eoryeowoyo.", "vi": "Chất lượng sản phẩm dù có vượt trội đến mấy đi nữa nhưng nếu giá cả không hợp lý thì cũng khó được người tiêu dùng lựa chọn.", "hint": "Nhượng bộ: 아무리 -아/어도 (dù có... đến mấy đi nữa).", "vocab": [{"word": "품질", "pos": "Danh từ", "meaning": "Chất lượng (sản phẩm)", "example": "이 회사는 제품 품질이 우수해요."}, {"word": "합리적이다", "pos": "Tính từ", "meaning": "Hợp lý", "example": "합리적인 소비 습관을 길러야 해요."}]}, {"id": 68, "level": "topik2", "topic": "food", "ko": "유통기한이 지난 식재료는 식중독을 일으킬 수 있으므로 아깝더라도 바로 버려야 해요.", "rom": "Yutonggihani jinan sikjaeryoneun sikjungdogeul ireukil su isseumeuro akkapdeorado baro beoryeoya haeyo.", "vi": "Nguyên liệu thực phẩm đã quá hạn sử dụng có thể gây ngộ độc thực phẩm nên dù tiếc cũng phải vứt ngay.", "hint": "Cấu trúc trang trọng: -(으)므로 (vì/do nên...), -더라도 (dù cho...).", "vocab": [{"word": "유통기한", "pos": "Danh từ", "meaning": "Hạn sử dụng / hạn lưu thông", "example": "우유 사기 전에 유통기한을 확인하세요."}, {"word": "아깝다", "pos": "Tính từ", "meaning": "Tiếc nuối, uổng phí", "example": "시간이 너무 아까워요."}]}, {"id": 69, "level": "topik2", "topic": "food", "ko": "요즘은 간편하게 조리해 먹을 수 있는 밀키트가 1인 가구 사이에서 큰 인기를 끌고 있어요.", "rom": "Yojeumeun ganpyeonhage jorihae meogeul su inneun milkiteuga irin gagu saieseo keun ingireul kkeulgo isseoyo.", "vi": "Dạo này bộ nguyên liệu nấu sẵn có thể chế biến đơn giản đang thu hút sự yêu thích lớn trong giới hộ gia đình độc thân.", "hint": "Cụm từ: 인기를 끌다 (thu hút sự nổi tiếng/yêu thích), 1인 가구 (hộ 1 người).", "vocab": [{"word": "간편하다", "pos": "Tính từ", "meaning": "Đơn giản, tiện gọn", "example": "아침에는 간편하게 토스트를 먹어요."}, {"word": "인기를 끌다", "pos": "Cụm ĐT", "meaning": "Thu hút sự yêu thích", "example": "새 드라마가 젊은 층에서 인기를 끌고 있어요."}]}, {"id": 70, "level": "topik2", "topic": "emotion", "ko": "상대방의 입장에서 한 번 더 생각해 보면 사소한 오해는 쉽게 풀릴 수 있어요.", "rom": "Sangdaebangui ipjangeseo han beon deo saenggakae bomyeon sasohan ohaeneun swipge pullil su isseoyo.", "vi": "Nếu thử suy nghĩ thêm một lần nữa trên lập trường của đối phương thì những hiểu lầm nhỏ nhặt có thể dễ dàng được hóa giải.", "hint": "Từ vựng: 입장에서 (trên lập trường/góc độ của), 오해가 풀리다 (hiểu lầm được giải tỏa).", "vocab": [{"word": "입장", "pos": "Danh từ", "meaning": "Lập trường, vị trí, góc nhìn", "example": "제 입장도 좀 이해해 주세요."}, {"word": "오해", "pos": "Danh từ", "meaning": "Sự hiểu lầm", "example": "말을 잘못해서 오해가 생겼어요."}]}, {"id": 71, "level": "topik2", "topic": "emotion", "ko": "진심이 담긴 짧은 위로 한마디가 때로는 백 마디 조언보다 더 큰 힘이 되곤 해요.", "rom": "Jinsimi damgin jjalbeun wiro hanmadiga ttaeroneun baek madi joeonboda deo keun himi doegon haeyo.", "vi": "Một lời an ủi ngắn ngủi chứa đựng tấm lòng chân thành đôi khi lại tiếp thêm sức mạnh lớn hơn cả trăm lời khuyên.", "hint": "Thói quen/tần suất: -곤 하다 (thường hay...).", "vocab": [{"word": "위로", "pos": "Danh từ", "meaning": "Sự an ủi, động viên", "example": "친구의 따뜻한 위로에 눈물이 났어요."}, {"word": "조언", "pos": "Danh từ", "meaning": "Lời khuyên", "example": "선배님께 진로에 대한 조언을 구했어요."}]}, {"id": 72, "level": "topik2", "topic": "emotion", "ko": "감정이 격해졌을 때는 바로 말하기보다 잠시 숨을 고르고 대화를 나누는 게 좋아요.", "rom": "Gamjeongi gyeokhaejyeosseul ttaeneun baro malhagiboda jamsi sumeul goreugo daehwareul nanuneun ge joayo.", "vi": "Khi cảm xúc dâng trào căng thẳng, thay vì nói ngay thì nên hít thở điều hòa một chút rồi mới trò chuyện.", "hint": "So sánh hành động: -기보다 (thay vì làm A thì nên làm B).", "vocab": [{"word": "감정", "pos": "Danh từ", "meaning": "Cảm xúc", "example": "감정을 솔직하게 표현하는 게 좋아요."}, {"word": "대화를 나누다", "pos": "Cụm ĐT", "meaning": "Trò chuyện, tâm sự", "example": "오랜만에 깊은 대화를 나눴어요."}]}, {"id": 73, "level": "topik2", "topic": "emotion", "ko": "서로 다른 환경에서 자랐기 때문에 의견 차이가 생기는 것은 지극히 자연스러운 일이에요.", "rom": "Seoro dareun hwangyeongeseo jaratgi ttaemune uigyeon chaiga saenggineun geoseun jigeuki jayeonseureoun irieyo.", "vi": "Vì lớn lên trong môi trường khác nhau nên việc nảy sinh khác biệt quan điểm là điều hết sức tự nhiên.", "hint": "Từ vựng: 의견 차이 (sự khác biệt ý kiến), 지극히 (hết sức, vô cùng).", "vocab": [{"word": "의견 차이", "pos": "Danh từ", "meaning": "Sự khác biệt ý kiến", "example": "의견 차이를 좁히기 위해 대화했어요."}, {"word": "자연스럽다", "pos": "Tính từ", "meaning": "Tự nhiên", "example": "한국어 억양이 아주 자연스러워요."}]}, {"id": 74, "level": "topik2", "topic": "emotion", "ko": "남들과 자신을 끊임없이 비교하다 보면 정작 자기만의 장점을 잃어버리기 쉬워요.", "rom": "Namdeulgwa jasineul kkeunimeopsi bigyohada bomyeon jeongjak jagimanui jangjeomeul ireobeorigi swiwoyo.", "vi": "Nếu cứ không ngừng so sánh bản thân với người khác thì rất dễ đánh mất điểm mạnh riêng của chính mình.", "hint": "Từ vựng: 끊임없이 (không ngừng), 장점 (ưu điểm/điểm mạnh).", "vocab": [{"word": "비교하다", "pos": "Động từ", "meaning": "So sánh", "example": "가격을 비교해 보고 샀어요."}, {"word": "장점", "pos": "Danh từ", "meaning": "Ưu điểm, điểm mạnh", "example": "성실함이 제 가장 큰 장점이에요."}]}, {"id": 75, "level": "topik2", "topic": "emotion", "ko": "작은 성취라도 스스로 칭찬해 주면 다음 목표를 향해 나아갈 자신감이 생겨요.", "rom": "Jageun seongchwirado seuseuro chingchanhae jumyeon daeum mokpyoreul hyanghae naagal jasingami saenggyeoyo.", "vi": "Dù chỉ là thành tựu nhỏ nhưng nếu tự khen ngợi bản thân thì sẽ có thêm tự tin để tiến tới mục tiêu tiếp theo.", "hint": "Từ vựng: 성취 (thành tựu), 자신감이 생기다 (nảy sinh sự tự tin).", "vocab": [{"word": "칭찬하다", "pos": "Động từ", "meaning": "Khen ngợi", "example": "선생님께서 발표를 잘했다고 칭찬해 주셨어요."}, {"word": "자신감", "pos": "Danh từ", "meaning": "Sự tự tin", "example": "자신감을 가지고 말해 보세요."}]}, {"id": 76, "level": "daily", "topic": "daily", "ko": "아, 진짜? 나도 마침 그 생각 하고 있었는데 완전 통했네!", "rom": "A, jinjja? Nado machim geu saenggak hago isseonneunde wanjeon tonghaenne!", "vi": "Ủa thật á? Mình cũng vừa đúng lúc đang nghĩ y như vậy luôn, tâm đầu ý hợp ghê!", "hint": "Khẩu ngữ tự nhiên: 마침 (vừa đúng lúc), 통하다 (hợp ý nhau, hiểu ý nhau).", "vocab": [{"word": "마침", "pos": "Phó từ", "meaning": "Vừa đúng lúc, vừa hay", "example": "마침 전화하려던 참이었어요."}, {"word": "통하다", "pos": "Động từ", "meaning": "Thông nhau, hợp ý nhau", "example": "우리 둘은 마음이 잘 통해요."}]}, {"id": 77, "level": "daily", "topic": "daily", "ko": "오늘따라 유난히 피곤하네. 집에 가자마자 씻고 뻗어야겠어.", "rom": "Oneulttara yunanhi pigonhane. Jibe gajamaja ssitgo ppeodeoyagesseo.", "vi": "Chẳng hiểu sao hôm nay mệt hơn hẳn mọi ngày. Về đến nhà là phải tắm rửa rồi lăn ra ngủ thẳng cẳng thôi.", "hint": "Khẩu ngữ: -오늘따라 (riêng hôm nay lại...), 뻗다 (duỗi thẳng / lăn ra ngủ).", "vocab": [{"word": "유난히", "pos": "Phó từ", "meaning": "Đặc biệt, khác thường", "example": "오늘따라 거리가 유난히 조용하네요."}, {"word": "뻗다", "pos": "Động từ", "meaning": "Lăn ra ngủ (khẩu ngữ)", "example": "어제 너무 달려서 집에 오자마자 뻗었어요."}]}, {"id": 78, "level": "daily", "topic": "daily", "ko": "괜찮아, 신경 쓰지 마! 누구나 실수할 수 있는 거잖아.", "rom": "Gwaenchana, singyeong sseuji ma! Nuguna silsuhal su inneun geojana.", "vi": "Không sao đâu, đừng bận tâm! Ai mà chẳng có lúc mắc sai lầm chứ.", "hint": "Cụm từ: 신경 쓰다 (bận tâm, để ý), -잖아(요) (chẳng phải là... sao).", "vocab": [{"word": "신경 쓰다", "pos": "Cụm ĐT", "meaning": "Bận tâm, để ý, lo nghĩ", "example": "남의 시선을 너무 신경 쓰지 마세요."}, {"word": "누구나", "pos": "Đại từ", "meaning": "Bất cứ ai", "example": "누구나 처음에는 서툴러요."}]}, {"id": 79, "level": "daily", "topic": "daily", "ko": "야, 너 지금 어디야? 나 이미 카페 도착해서 자리 잡고 기다리는 중이야.", "rom": "Ya, neo jigeum eodiya? Na imi kape dochakaeseo jari japgo gidarineun jungiya.", "vi": "Này, cậu đang ở đâu đấy? Mình tới quán cà phê rồi và đang giữ chỗ đợi cậu đây.", "hint": "Cụm khẩu ngữ: 자리를 잡다 (giữ chỗ, chọn chỗ ngồi).", "vocab": [{"word": "자리를 잡다", "pos": "Cụm ĐT", "meaning": "Giữ chỗ, tìm chỗ ngồi", "example": "창가 쪽에 자리를 잡았어요."}, {"word": "-는 중이다", "pos": "Cấu trúc", "meaning": "Đang trong quá trình làm gì", "example": "지금 가는 중이에요."}]}, {"id": 80, "level": "daily", "topic": "daily", "ko": "그냥 집에 있기에는 날씨가 너무 아깝지 않아? 잠깐 바람이라도 쐬러 나갈래?", "rom": "Geunyang jibe itgieneun nalssiga neomu akkapji ana? Jamkkan baramirado ssoereo nagallae?", "vi": "Ở lì trong nhà thì thời tiết này chẳng phải quá phí sao? Ra ngoài hóng gió một chút không?", "hint": "Cụm từ: 바람을 쐬다 (hóng gió, ra ngoài cho thoáng), -(으)ㄹ래? (rủ rê thân mật).", "vocab": [{"word": "바람을 쐬다", "pos": "Cụm ĐT", "meaning": "Hóng gió, đi dạo cho thoáng", "example": "답답할 때는 밖에 나가서 바람을 쐬어요."}, {"word": "그냥", "pos": "Phó từ", "meaning": "Cứ thế, chỉ là", "example": "그냥 집에 있을게요."}]}, {"id": 81, "level": "daily", "topic": "daily", "ko": "알람을 못 들어서 늦잠 자는 바람에 지각할 뻔했어!", "rom": "Allameul mot deureoseo neutjam janeun barame jigakal ppeonhaesseo!", "vi": "Không nghe thấy chuông báo thức nên ngủ quên, suýt nữa thì muộn giờ!", "hint": "Cấu trúc: -(으)ㄹ 뻔했다 (suýt nữa thì...).", "vocab": [{"word": "늦잠 자다", "pos": "Cụm ĐT", "meaning": "Ngủ nướng, ngủ dậy muộn", "example": "일요일에는 늦잠을 자고 싶어요."}, {"word": "지각하다", "pos": "Động từ", "meaning": "Đi muộn, trễ giờ", "example": "수업에 지각하지 않도록 일찍 출발했어요."}]}, {"id": 82, "level": "daily", "topic": "work", "ko": "이번 과제 양이 진짜 장난 아니네. 오늘 밤새워야 끝낼 수 있을 것 같아.", "rom": "Ibeon gwaje yangi jinjja jangnan anine. Oneul bamsaewoya kkeutnael su isseul geot gata.", "vi": "Khối lượng bài tập lần này đúng là không đùa được đâu. Chắc đêm nay phải thức trắng mới làm xong mất.", "hint": "Khẩu ngữ: 장난 아니다 (không đùa đâu / kinh khủng thật), 밤새우다 (thức trắng đêm).", "vocab": [{"word": "장난 아니다", "pos": "Cụm từ", "meaning": "Không đùa đâu, ghê gớm thật", "example": "오늘 사람 진짜 장난 아니게 많네."}, {"word": "밤새우다", "pos": "Động từ", "meaning": "Thức trắng đêm", "example": "시험 기간이라 어제 밤새웠어요."}]}, {"id": 83, "level": "daily", "topic": "work", "ko": "이 코드 왜 자꾸 에러가 나지? 아까까지는 멀쩡하게 잘 돌아갔는데!", "rom": "I kodeu wae jakku ereoga naji? Akkakkajineun meoljjeonghage jal doraganneunde!", "vi": "Sao đoạn code này cứ báo lỗi mãi thế nhỉ? Mới lúc nãy vẫn chạy ngon lành cành đào mà!", "hint": "Từ vựng: 자꾸 (cứ mãi, liên tục), 멀쩡하다 (nguyên vẹn, bình thường/ngon lành).", "vocab": [{"word": "자꾸", "pos": "Phó từ", "meaning": "Cứ mãi, liên tục", "example": "자꾸 실수해서 죄송해요."}, {"word": "멀쩡하다", "pos": "Tính từ", "meaning": "Lành lặn, hoạt động bình thường", "example": "떨어뜨렸는데도 휴대폰이 멀쩡해요."}]}, {"id": 84, "level": "daily", "topic": "work", "ko": "한국어 드라마 자막 없이 알아듣는 날이 빨리 왔으면 좋겠어.", "rom": "Hangugeo deurama jamak eopsi aradeunneun nari ppalli wasseumyeon jokesseo.", "vi": "Ước gì ngày xem phim Hàn nghe hiểu mà không cần phụ đề mau chóng tới.", "hint": "Mong ước: -았/었으면 좋겠다 (ước gì / mong sao...).", "vocab": [{"word": "자막", "pos": "Danh từ", "meaning": "Phụ đề", "example": "한국어 자막을 켜고 영상을 봐요."}, {"word": "알아듣다", "pos": "Động từ", "meaning": "Nghe hiểu", "example": "빨리 말하면 잘 못 알아들어요."}]}, {"id": 85, "level": "daily", "topic": "work", "ko": "혼자 끙끙 앓지 말고 막히는 부분 있으면 언제든 물어봐.", "rom": "Honja kkeungkkeung alchi malgo makineun bubun isseumyeon eonjedeun mureobwa.", "vi": "Đừng có ôm một mình vật lộn nữa, có chỗ nào bí thì cứ hỏi bất cứ lúc nào nhé.", "hint": "Thành ngữ khẩu ngữ: 끙끙 앓다 (rên rỉ/vật lộn một mình), 막히다 (bị tắc/bí).", "vocab": [{"word": "막히다", "pos": "Động từ", "meaning": "Bị tắc, bí ý tưởng/bài", "example": "문제가 막혀서 진도가 안 나가요."}, {"word": "언제든", "pos": "Phó từ", "meaning": "Bất cứ lúc nào", "example": "도움이 필요하면 언제든 연락해요."}]}, {"id": 86, "level": "daily", "topic": "work", "ko": "드디어 시험 끝났다! 오늘부터 아무 생각 안 하고 실컷 놀 거야.", "rom": "Deudieo siheom kkeutnatda! Oneulbuteo amu saenggak an hago silkeot nol geoya.", "vi": "Cuối cùng cũng thi xong rồi! Từ hôm nay mình sẽ chẳng nghĩ ngợi gì mà chơi cho thỏa thích.", "hint": "Từ vựng: 드디어 (cuối cùng thì), 실컷 (thỏa thích, đã đời).", "vocab": [{"word": "드디어", "pos": "Phó từ", "meaning": "Cuối cùng thì", "example": "드디어 방학이 시작됐어요!"}, {"word": "실컷", "pos": "Phó từ", "meaning": "Thỏa thích, chán chê", "example": "주말에 실컷 잤어요."}]}, {"id": 87, "level": "daily", "topic": "work", "ko": "방금 배운 표현은 까먹기 전에 예문으로 몇 번 써 봐야 내 것이 돼.", "rom": "Banggeum baeun pyohyeoneun kkameokgi jeone yemuneuro myeot beon sseo bwaya nae geosi dwae.", "vi": "Cách diễn đạt vừa mới học phải đặt thử vài câu ví dụ trước khi quên mất thì mới thành của mình được.", "hint": "Khẩu ngữ: 까먹다 (quên mất tiêu - thân mật của 잊어버리다).", "vocab": [{"word": "까먹다", "pos": "Động từ", "meaning": "Quên mất (khẩu ngữ)", "example": "우산 챙기는 걸 또 까먹었어!"}, {"word": "표현", "pos": "Danh từ", "meaning": "Biểu hiện, cách diễn đạt", "example": "자연스러운 한국어 표현을 배우고 싶어요."}]}, {"id": 88, "level": "daily", "topic": "food", "ko": "오늘 저녁 뭐 먹을지 딱 정했어? 안 정했으면 삼겹살 어때?", "rom": "Oneul jeonyeok mwo meogeulji ttak jeonghaesseo? An jeonghaesseumyeon samgyeopsal eottae?", "vi": "Tối nay ăn gì cậu chốt hẳn chưa? Nếu chưa chốt thì thịt ba chỉ nướng thấy sao?", "hint": "Từ vựng: 딱 (chắc nịch, đúng chuẩn), 삼겹살 (thịt ba chỉ nướng).", "vocab": [{"word": "정하다", "pos": "Động từ", "meaning": "Quyết định, chọn, chốt", "example": "메뉴를 아직 못 정했어요."}, {"word": "삼겹살", "pos": "Danh từ", "meaning": "Thịt ba chỉ nướng", "example": "한국에 가면 삼겹살을 꼭 먹어 보세요."}]}, {"id": 89, "level": "daily", "topic": "food", "ko": "와, 여기 분위기 대박이다! 사진 찍으면 인생샷 건질 것 같아.", "rom": "Wa, yeogi bunwigi daebagida! Sajin jjigeumyeon insaengsyat geonjil geot gata.", "vi": "Oa, không khí ở đây đỉnh thật sự! Chụp ảnh ở đây chắc chắn vớt được ảnh để đời luôn.", "hint": "Từ lóng phổ biến: 대박 (đỉnh, tuyệt vời), 인생샷 (bức ảnh đẹp nhất đời).", "vocab": [{"word": "분위기", "pos": "Danh từ", "meaning": "Bầu không khí, không gian", "example": "이 카페 분위기가 정말 좋네요."}, {"word": "인생샷", "pos": "Danh từ", "meaning": "Bức ảnh để đời (ảnh cực đẹp)", "example": "여행 가서 인생샷을 많이 찍었어요."}]}, {"id": 90, "level": "daily", "topic": "food", "ko": "내가 살게! 저번에 네가 커피 샀으니까 오늘은 내가 쏠 차례야.", "rom": "Naega salge! Jeobeone nega keopi sasseunikka oneureun naega ssol charyeya.", "vi": "Để mình trả cho! Lần trước cậu mua cà phê rồi nên hôm nay tới lượt mình khao đấy.", "hint": "Khẩu ngữ: 내가 쏠게 (để tôi khao/bao), -ㄹ 차례다 (đến lượt...).", "vocab": [{"word": "쏘다", "pos": "Động từ", "meaning": "Khao, bao (chi trả cho mọi người)", "example": "월급날이니까 내가 한턱 쏠게!"}, {"word": "차례", "pos": "Danh từ", "meaning": "Lượt, thứ tự", "example": "다음은 제 차례예요."}]}, {"id": 91, "level": "daily", "topic": "food", "ko": "배부르다고 해 놓고 디저트 메뉴 보자마자 눈이 반짝거리네!", "rom": "Baebureudago hae noko dijeoteu menyu bojamaja nuni banjjakgeorine!", "vi": "Rõ ràng bảo là no bụng rồi mà vừa nhìn thấy thực đơn tráng miệng là mắt sáng rực lên kìa!", "hint": "Cấu trúc: -아/어 놓고 (làm gì đó xong rồi lại hành động trái ngược).", "vocab": [{"word": "배부르다", "pos": "Tính từ", "meaning": "No bụng", "example": "너무 많이 먹어서 배불러요."}, {"word": "반짝거리다", "pos": "Động từ", "meaning": "Lấp lánh, sáng rực lên", "example": "별들이 하늘에서 반짝거려요."}]}, {"id": 92, "level": "daily", "topic": "food", "ko": "이 집 떡볶이 중독성 있어서 일주일에 한 번은 꼭 생각나더라.", "rom": "I jip tteokbokki jungdokseong isseoseo iljuire han beoneun kkok saenggangnadeora.", "vi": "Bánh gạo cay quán này gây nghiện thật sự nên tuần nào cũng phải nhớ thèm ít nhất một lần.", "hint": "Đuôi câu hồi tưởng trải nghiệm: -더라 (thấy rằng / nghiệm ra rằng).", "vocab": [{"word": "중독성", "pos": "Danh từ", "meaning": "Tính gây nghiện", "example": "이 노래 멜로디가 중독성이 강해요."}, {"word": "생각나다", "pos": "Động từ", "meaning": "Nhớ ra, nghĩ tới, thèm", "example": "비 오는 날에는 파전이 생각나요."}]}, {"id": 93, "level": "daily", "topic": "food", "ko": "단짠단짠 조합이 최고지! 감자튀김에 아이스크림 찍어 먹어 봤어?", "rom": "Danjjandanjjan johabi choegoji! Gamjatwigime aiseukeurim jjigeo meogeo bwasseo?", "vi": "Sự kết hợp mặn-ngọt là đỉnh nhất rồi! Cậu đã thử chấm khoai tây chiên vào kem bao giờ chưa?", "hint": "Từ ghép Hàn Quốc: 단짠단짠 (ngọt rồi mặn, mặn rồi ngọt - 달다 + 짜다).", "vocab": [{"word": "조합", "pos": "Danh từ", "meaning": "Sự kết hợp, combo", "example": "치킨과 맥주는 환상의 조합이에요."}, {"word": "찍어 먹다", "pos": "Cụm ĐT", "meaning": "Chấm ăn", "example": "만두를 간장에 찍어 먹어요."}]}, {"id": 94, "level": "daily", "topic": "travel", "ko": "콘서트 티켓팅 성공했어?! 와, 진짜 부럽다! 나도 엄청 가고 싶었는데.", "rom": "Konseoteu tiketing seonggonghaesseo?! Wa, jinjja bureopda! Nado eomcheong gago sipeonneunde.", "vi": "Cậu săn vé concert thành công rồi á?! Oa, ghen tị thật sự! Mình cũng muốn đi cực kỳ luôn.", "hint": "Từ vựng fan K-pop: 티켓팅 (săn vé / đặt vé trực tuyến), 부럽다 (ghen tị, ngưỡng mộ).", "vocab": [{"word": "티켓팅", "pos": "Danh từ", "meaning": "Cuộc chiến săn vé trực tuyến", "example": "오늘 저녁 8시에 콘서트 티켓팅이 있어요."}, {"word": "부럽다", "pos": "Tính từ", "meaning": "Ghen tị, ao ước", "example": "한국에 유학 가는 친구가 정말 부러워요."}]}, {"id": 95, "level": "daily", "topic": "travel", "ko": "공연장 근처에 사람이 워낙 많으니까 미리 도착해서 굿즈부터 구경하자.", "rom": "Gongyeonjang geuncheoe sarami wonak maneunikka miri dochakaeseo gutjeubuteo gugyeonghaja.", "vi": "Quanh địa điểm biểu diễn đông người lắm nên mình đến sớm rồi đi ngắm goods trước đi.", "hint": "Tiểu từ: -부터 (từ / làm cái gì trước tiên).", "vocab": [{"word": "공연장", "pos": "Danh từ", "meaning": "Địa điểm biểu diễn, nhà hát/sân vận động", "example": "공연장 입구가 어디인지 찾고 있어요."}, {"word": "구경하다", "pos": "Động từ", "meaning": "Ngắm nghía, tham quan", "example": "백화점에서 옷을 구경했어요."}]}, {"id": 96, "level": "daily", "topic": "travel", "ko": "지도 앱만 믿고 따라왔는데 골목이 너무 복잡해서 길을 잃은 것 같아.", "rom": "Jido aemman mitgo ttarawanneunde golmogi neomu bokjapaeseo gireul ireun geot gata.", "vi": "Mình chỉ tin mỗi ứng dụng bản đồ rồi đi theo mà ngõ ngách phức tạp quá nên hình như lạc đường rồi.", "hint": "Cụm từ: 길을 잃다 (bị lạc đường).", "vocab": [{"word": "복잡하다", "pos": "Tính từ", "meaning": "Phức tạp, đông đúc", "example": "출근 시간 지하철은 너무 복잡해요."}, {"word": "길을 잃다", "pos": "Cụm ĐT", "meaning": "Bị lạc đường", "example": "골목에서 길을 잃어서 한참 헤맸어요."}]}, {"id": 97, "level": "daily", "topic": "travel", "ko": "야경이 이렇게 예쁠 줄 몰랐어! 여기서 잠깐 멈춰서 구경하다 가자.", "rom": "Yagyeongi ireoke yeppeul jul mollasseo! Yeogiseo jamkkan meomchwoseo gugyeonghada gaja.", "vi": "Không ngờ cảnh đêm lại đẹp thế này! Dừng lại đây ngắm một chút rồi hẳn đi tiếp nhé.", "hint": "Cấu trúc: -(으)ㄹ 줄 몰랐다 (không ngờ là / không biết là...).", "vocab": [{"word": "야경", "pos": "Danh từ", "meaning": "Cảnh đêm", "example": "한강에서 보는 야경이 정말 멋져요."}, {"word": "멈추다", "pos": "Động từ", "meaning": "Dừng lại", "example": "비가 그치고 바람이 멈췄어요."}]}, {"id": 98, "level": "daily", "topic": "travel", "ko": "여행 마지막 날이라니 믿기지가 않아. 시간이 왜 이렇게 빨리 가지?", "rom": "Yeohaeng majimak narirani mitgijiga ana. Sigani wae ireoke ppalli gaji?", "vi": "Hôm nay là ngày cuối cùng của chuyến đi rồi sao, chẳng thể tin nổi. Sao thời gian trôi nhanh thế nhỉ?", "hint": "Cấu trúc cảm thán: -(이)라니 (bảo là... sao / nghe nói là... mà).", "vocab": [{"word": "마지막", "pos": "Danh từ", "meaning": "Cuối cùng", "example": "오늘이 이번 학기 마지막 수업이에요."}, {"word": "믿기다", "pos": "Động từ", "meaning": "Được tin, đáng tin", "example": "합격했다는 사실이 아직도 안 믿겨요."}]}, {"id": 99, "level": "daily", "topic": "travel", "ko": "배터리 다 닳기 전에 보조배터리 얼른 연결해 놔야겠다.", "rom": "Baeteori da dalki jeone bojobaeteori eolleun yeongyeolhae nwayagetda.", "vi": "Trước khi pin cạn sạch mình phải mau cắm sạc dự phòng vào mới được.", "hint": "Từ vựng: 닳다 (mòn, cạn pin), 얼른 (mau chóng, nhanh lên).", "vocab": [{"word": "보조배터리", "pos": "Danh từ", "meaning": "Sạc dự phòng", "example": "여행 갈 때 보조배터리는 필수예요."}, {"word": "얼른", "pos": "Phó từ", "meaning": "Mau, nhanh chóng", "example": "늦었으니까 얼른 준비하세요."}]}, {"id": 100, "level": "daily", "topic": "emotion", "ko": "솔직히 말해서 처음엔 좀 망설였는데 막상 해 보니까 별거 아니더라!", "rom": "Soljiki malhaeseo cheoeumen jom mangseoryeonneunde maksang hae bonikka byeolgeo anideora!", "vi": "Nói thật là lúc đầu mình cũng hơi do dự nhưng bắt tay vào làm thử mới thấy chẳng có gì to tát cả!", "hint": "Từ vựng đắt giá: 막상 (thực sự bắt tay vào / đến lúc đó), 별거 아니다 (chẳng có gì ghê gớm).", "vocab": [{"word": "망설이다", "pos": "Động từ", "meaning": "Do dự, lưỡng lự", "example": "살까 말까 한참을 망설였어요."}, {"word": "막상", "pos": "Phó từ", "meaning": "Thực tế khi bắt tay vào", "example": "막상 떠나려니 아쉬운 마음이 들어요."}, {"word": "별거 아니다", "pos": "Cụm từ", "meaning": "Chẳng có gì to tát/khó khăn", "example": "겁먹지 마, 해 보면 별거 아니야."}]}, {"id": 101, "level": "daily", "topic": "emotion", "ko": "네가 그렇게까지 말해 주니까 마음이 한결 가벼워졌어. 고마워!", "rom": "Nega geureokekkaji malhae junikka maeumi hangyeol gabyeowojyeosseo. Gomawo!", "vi": "Cậu nói đến mức đó cho mình nên lòng mình nhẹ nhõm hơn hẳn rồi. Cảm ơn cậu nhé!", "hint": "Từ vựng: 한결 (hơn hẳn, một bậc), 가벼워지다 (trở nên nhẹ nhàng).", "vocab": [{"word": "한결", "pos": "Phó từ", "meaning": "Hơn hẳn, rõ rệt", "example": "약을 먹으니까 속이 한결 편해졌어요."}, {"word": "가벼워지다", "pos": "Động từ", "meaning": "Trở nên nhẹ nhõm", "example": "고민을 털어놓으니 마음이 가벼워졌어요."}]}, {"id": 102, "level": "daily", "topic": "emotion", "ko": "별일 아니니까 너무 자책하지 마. 다음엔 분명 더 잘할 수 있을 거야.", "rom": "Byeoril aninikka neomu jachaekaji ma. Daeumen bunmyeong deo jalhal su isseul geoya.", "vi": "Không phải chuyện gì nghiêm trọng đâu nên đừng tự trách mình quá. Lần sau chắc chắn cậu sẽ làm tốt hơn mà.", "hint": "Từ vựng: 자책하다 (tự trách bản thân), 분명 (chắc chắn, rõ ràng).", "vocab": [{"word": "자책하다", "pos": "Động từ", "meaning": "Tự trách mình", "example": "결과가 안 좋다고 너무 자책하지 마세요."}, {"word": "분명", "pos": "Phó từ", "meaning": "Chắc chắn, hiển nhiên", "example": "네 노력은 분명 좋은 결과로 돌아올 거야."}]}, {"id": 103, "level": "daily", "topic": "emotion", "ko": "무슨 일 있어? 아까부터 한숨만 푹푹 쉬고 있잖아.", "rom": "Museun il isseo? Akkabuteo hansumman pukpuk swigo itjana.", "vi": "Có chuyện gì thế? Từ nãy tới giờ cậu cứ thở dài thườn thượt mãi thôi.", "hint": "Cụm từ: 한숨을 쉬다 (thở dài).", "vocab": [{"word": "한숨을 쉬다", "pos": "Cụm ĐT", "meaning": "Thở dài", "example": "한숨 쉬지 말고 긍정적으로 생각해 봐요."}, {"word": "아까", "pos": "Danh từ", "meaning": "Lúc nãy, ban nãy", "example": "아까 전화했던 사람 누구예요?"}]}, {"id": 104, "level": "daily", "topic": "emotion", "ko": "그 얘기 듣고 얼마나 웃었는지 몰라! 배꼽 빠지는 줄 알았어.", "rom": "Geu yaegi deutgo eolmana useonneunji molla! Baekkop ppajineun jul arasseo.", "vi": "Nghe chuyện đó xong không biết mình đã cười nhiều tới mức nào luôn! Tưởng rụng cả rốn mất.", "hint": "Thành ngữ vui: 배꼽 빠지다 (cười rụng rốn / cười vỡ bụng).", "vocab": [{"word": "얼마나 -는지 모르다", "pos": "Cấu trúc", "meaning": "Không biết là... đến mức nào", "example": "얼마나 놀랐는지 몰라요."}, {"word": "웃다", "pos": "Động từ", "meaning": "Cười", "example": "환하게 웃는 모습이 보기 좋아요."}]}, {"id": 105, "level": "daily", "topic": "emotion", "ko": "오늘 하루도 고생 많았어! 맛있는 거 먹고 푹 자, 내일 또 보자.", "rom": "Oneul harudo gosaeng manasseo! Masinneun geo meokgo puk ja, naeil tto boja.", "vi": "Hôm nay cũng vất vả nhiều rồi! Ăn gì ngon rồi ngủ thật ngon nhé, mai gặp lại.", "hint": "Khẩu ngữ thân mật: 고생 많았어 (vất vả nhiều rồi - dùng với bạn bè/người dưới).", "vocab": [{"word": "고생하다", "pos": "Động từ", "meaning": "Vất vả, chịu khổ", "example": "먼 길 오느라 고생 많으셨어요."}, {"word": "내일 보자", "pos": "Cụm từ", "meaning": "Mai gặp nhé", "example": "조심히 들어가고 내일 보자!"}]}];
+
+    // =========================================================================
+    // 2. IFRAME-SAFE STORAGE LAYER (Works on Local, GitHub Pages & Google Sites)
+    // =========================================================================
+    const memoryFallback = {};
+    const safeStorage = {
+      isAvailable: (() => {
+        try {
+          const testKey = '__hv_test__';
+          window.localStorage.setItem(testKey, '1');
+          window.localStorage.removeItem(testKey);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      })(),
+      get(key, defaultVal) {
+        try {
+          if (this.isAvailable) {
+            const raw = window.localStorage.getItem(key);
+            return raw !== null ? JSON.parse(raw) : defaultVal;
+          }
+        } catch (e) {}
+        return key in memoryFallback ? memoryFallback[key] : defaultVal;
+      },
+      set(key, val) {
+        memoryFallback[key] = val;
+        try {
+          if (this.isAvailable) {
+            window.localStorage.setItem(key, JSON.stringify(val));
+          }
+        } catch (e) {}
+      }
+    };
+
+    // =========================================================================
+    // 3. APPLICATION STATE
+    // =========================================================================
+    const DEFAULT_VOCAB = [
+      {
+        id: 'v_init_1',
+        word: '산책하다',
+        pos: 'Động từ',
+        meaning: 'Đi dạo',
+        example: '공원에서 산책하고 싶어요.',
+        note: 'Danh từ: 산책 (cuộc đi dạo). Dùng với -에서.',
+        status: 'learning',
+        createdAt: '2026-12-08'
+      },
+      {
+        id: 'v_init_2',
+        word: '오랜만에',
+        pos: 'Phó từ',
+        meaning: 'Lâu rồi mới',
+        example: '오랜만에 고향 친구를 만났어요.',
+        note: 'Rút gọn từ 오래간만에.',
+        status: 'new',
+        createdAt: '2026-12-08'
+      },
+      {
+        id: 'v_init_3',
+        word: '익숙해지다',
+        pos: 'Động từ',
+        meaning: 'Trở nên quen thuộc',
+        example: '한국 생활에 많이 익숙해졌어요.',
+        note: 'Đi với tiểu từ -에 (quen với cái gì).',
+        status: 'new',
+        createdAt: '2026-12-08'
+      }
+    ];
+
+    const state = {
+      mode: 'ko2vi', // 'ko2vi' | 'vi2ko' | 'vocab'
+      level: 'all',
+      topic: 'all',
+      showRomanization: false,
+      showHint: false,
+      showKeyboard: false,
+      shiftActive: false,
+      currentPrompt: null,
+      targetSavedWords: [],
+      lastAlternativeText: '',
+      deckQueues: safeStorage.get('hv_deck_queues_v1', {}),
+      deckTotals: {},
+      recentAiSentences: [],
+      notebook: safeStorage.get('hv_notebook_v1', DEFAULT_VOCAB),
+      nbFilter: 'all',
+      nbSearch: '',
+      completedCount: safeStorage.get('hv_completed_v1', 0),
+      apiKey: safeStorage.get('hv_gemini_key_v1', ''),
+      modelName: safeStorage.get('hv_gemini_model_v1', 'gemini-2.5-flash'),
+      theme: safeStorage.get('hv_theme_v1', 'light'),
+      editingVocabId: null,
+      fcIndex: 0,
+      fcFlipped: false,
+      isGrading: false
+    };
+
+    // =========================================================================
+    // 4. FISHER-YATES NON-REPEATING SHUFFLE DECK MANAGER
+    // =========================================================================
+    function fisherYatesShuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getFilteredBank() {
+      return SENTENCE_BANK.filter(item => {
+        const levelOk = state.level === 'all' || item.level === state.level;
+        const topicOk = state.topic === 'all' || item.topic === state.topic;
+        return levelOk && topicOk;
+      });
+    }
+
+    function drawNextOfflineSentence(forceReshuffle = false) {
+      const pool = getFilteredBank();
+      if (pool.length === 0) return SENTENCE_BANK[0];
+
+      const bucketKey = `${state.level}_${state.topic}`;
+      const validIds = new Set(pool.map(s => s.id));
+      let queue = (state.deckQueues[bucketKey] || []).filter(id => validIds.has(id));
+
+      if (forceReshuffle || queue.length === 0) {
+        queue = fisherYatesShuffle(pool.map(s => s.id));
+      }
+
+      const nextId = queue.shift();
+      state.deckQueues[bucketKey] = queue;
+      safeStorage.set('hv_deck_queues_v1', state.deckQueues);
+
+      const seenInCycle = pool.length - queue.length;
+      document.getElementById('deckProgressText').textContent = `Bộ đề: ${seenInCycle} / ${pool.length}`;
+
+      return pool.find(s => s.id === nextId) || pool[0];
+    }
+
+    function drawVocabDrivenOfflineSentence() {
+      if (state.notebook.length === 0) {
+        state.targetSavedWords = [];
+        return drawNextOfflineSentence();
+      }
+
+      // Shuffle saved words so every saved word gets practiced before repeating
+      const shuffledVocab = fisherYatesShuffle(state.notebook);
+      const picked = shuffledVocab.slice(0, Math.min(3, shuffledVocab.length));
+      state.targetSavedWords = picked;
+
+      // Look for sentences in bank containing at least one picked word (strip -다 stem for verbs/adj)
+      const stems = picked.map(v => v.word.replace(/다$/, '').trim()).filter(Boolean);
+      const matches = SENTENCE_BANK.filter(s =>
+        stems.some(stem => stem.length >= 2 && s.ko.includes(stem))
+      );
+
+      if (matches.length > 0) {
+        const shuffledMatches = fisherYatesShuffle(matches);
+        document.getElementById('deckProgressText').textContent = `Sổ từ: ${matches.length} câu khớp`;
+        return shuffledMatches[0];
+      }
+
+      // Fallback: pick a sentence from filtered pool while still displaying saved words to review
+      const fallback = drawNextOfflineSentence();
+      return fallback;
+    }
+
+    // =========================================================================
+    // 5. UNICODE HANGUL 2-SET VIRTUAL KEYBOARD ENGINE
+    // =========================================================================
+    const CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+    const JUNG = ['ㅏ','ㅐ','ㅑ','ㅒ','ㅓ','ㅔ','ㅕ','ㅖ','ㅗ','ㅘ','ㅙ','ㅚ','ㅛ','ㅜ','ㅝ','ㅞ','ㅟ','ㅠ','ㅡ','ㅢ','ㅣ'];
+    const JONG = ['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+
+    const COMPOUND_VOWELS = {
+      'ㅗㅏ': 'ㅘ', 'ㅗㅐ': 'ㅙ', 'ㅗㅣ': 'ㅚ',
+      'ㅜㅓ': 'ㅝ', 'ㅜㅔ': 'ㅞ', 'ㅜㅣ': 'ㅟ',
+      'ㅡㅣ': 'ㅢ'
+    };
+    const SPLIT_VOWELS = {
+      'ㅘ': ['ㅗ','ㅏ'], 'ㅙ': ['ㅗ','ㅐ'], 'ㅚ': ['ㅗ','ㅣ'],
+      'ㅝ': ['ㅜ','ㅓ'], 'ㅞ': ['ㅜ','ㅔ'], 'ㅟ': ['ㅜ','ㅣ'],
+      'ㅢ': ['ㅡ','ㅣ']
+    };
+    const COMPOUND_JONG = {
+      'ㄱㅅ': 'ㄳ', 'ㄴㅈ': 'ㄵ', 'ㄴㅎ': 'ㄶ',
+      'ㄹㄱ': 'ㄺ', 'ㄹㅁ': 'ㄻ', 'ㄹㅂ': 'ㄼ', 'ㄹㅅ': 'ㄽ', 'ㄹㅌ': 'ㄾ', 'ㄹㅍ': 'ㄿ', 'ㄹㅎ': 'ㅀ',
+      'ㅂㅅ': 'ㅄ'
+    };
+    const SPLIT_JONG = {
+      'ㄳ': ['ㄱ','ㅅ'], 'ㄵ': ['ㄴ','ㅈ'], 'ㄶ': ['ㄴ','ㅎ'],
+      'ㄺ': ['ㄹ','ㄱ'], 'ㄻ': ['ㄹ','ㅁ'], 'ㄼ': ['ㄹ','ㅂ'], 'ㄽ': ['ㄹ','ㅅ'], 'ㄾ': ['ㄹ','ㅌ'], 'ㄿ': ['ㄹ','ㅍ'], 'ㅀ': ['ㄹ','ㅎ'],
+      'ㅄ': ['ㅂ','ㅅ']
+    };
+
+    const KB_LAYOUT = [
+      [
+        { n: 'ㅂ', s: 'ㅃ' }, { n: 'ㅈ', s: 'ㅉ' }, { n: 'ㄷ', s: 'ㄸ' }, { n: 'ㄱ', s: 'ㄲ' }, { n: 'ㅅ', s: 'ㅆ' },
+        { n: 'ㅛ', s: 'ㅛ' }, { n: 'ㅕ', s: 'ㅕ' }, { n: 'ㅑ', s: 'ㅑ' }, { n: 'ㅐ', s: 'ㅒ' }, { n: 'ㅔ', s: 'ㅖ' }
+      ],
+      [
+        { n: 'ㅁ', s: 'ㅁ' }, { n: 'ㄴ', s: 'ㄴ' }, { n: 'ㅇ', s: 'ㅇ' }, { n: 'ㄹ', s: 'ㄹ' }, { n: 'ㅎ', s: 'ㅎ' },
+        { n: 'ㅗ', s: 'ㅗ' }, { n: 'ㅓ', s: 'ㅓ' }, { n: 'ㅏ', s: 'ㅏ' }, { n: 'ㅣ', s: 'ㅣ' }
+      ],
+      [
+        { n: 'SHIFT', s: 'SHIFT', label: '⇧ Shift', wide: true },
+        { n: 'ㅋ', s: 'ㅋ' }, { n: 'ㅌ', s: 'ㅌ' }, { n: 'ㅊ', s: 'ㅊ' }, { n: 'ㅍ', s: 'ㅍ' },
+        { n: 'ㅠ', s: 'ㅠ' }, { n: 'ㅜ', s: 'ㅜ' }, { n: 'ㅡ', s: 'ㅡ' },
+        { n: 'BACK', s: 'BACK', label: '⌫', wide: true }
+      ],
+      [
+        { n: ',', s: ',' },
+        { n: 'SPACE', s: 'SPACE', label: 'Khoảng trắng (Space)', space: true },
+        { n: '.', s: '.' },
+        { n: '?', s: '?' }
+      ]
+    ];
+
+    function composeSyllable(choIdx, jungIdx, jongIdx = 0) {
+      return String.fromCharCode(0xAC00 + (choIdx * 21 + jungIdx) * 28 + jongIdx);
+    }
+
+    function decomposeHangulChar(ch) {
+      const code = ch.charCodeAt(0);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        const offset = code - 0xAC00;
+        const jongIdx = offset % 28;
+        const jungIdx = Math.floor(offset / 28) % 21;
+        const choIdx = Math.floor(offset / (21 * 28));
+        return { type: 'syllable', cho: CHO[choIdx], jung: JUNG[jungIdx], jong: JONG[jongIdx] };
+      }
+      if (CHO.includes(ch)) return { type: 'consonant', jamo: ch };
+      if (JUNG.includes(ch)) return { type: 'vowel', jamo: ch };
+      return { type: 'other', char: ch };
+    }
+
+    function insertHangulJamo(inputEl, jamo) {
+      const start = inputEl.selectionStart ?? inputEl.value.length;
+      const end = inputEl.selectionEnd ?? inputEl.value.length;
+      let before = inputEl.value.slice(0, start);
+      const after = inputEl.value.slice(end);
+
+      if (start !== end || before.length === 0) {
+        before += jamo;
+      } else {
+        const lastChar = before.slice(-1);
+        const prevPart = before.slice(0, -1);
+        const dec = decomposeHangulChar(lastChar);
+        const isCons = CHO.includes(jamo) || JONG.includes(jamo);
+        const isVowel = JUNG.includes(jamo);
+
+        if (dec.type === 'consonant' && isVowel && CHO.includes(dec.jamo)) {
+          before = prevPart + composeSyllable(CHO.indexOf(dec.jamo), JUNG.indexOf(jamo), 0);
+        } else if (dec.type === 'syllable') {
+          if (dec.jong === '' && isVowel) {
+            const combinedV = COMPOUND_VOWELS[dec.jung + jamo];
+            if (combinedV) {
+              before = prevPart + composeSyllable(CHO.indexOf(dec.cho), JUNG.indexOf(combinedV), 0);
+            } else {
+              before += jamo;
+            }
+          } else if (dec.jong === '' && isCons && JONG.includes(jamo)) {
+            before = prevPart + composeSyllable(CHO.indexOf(dec.cho), JUNG.indexOf(dec.jung), JONG.indexOf(jamo));
+          } else if (dec.jong !== '' && isCons) {
+            const combinedJ = COMPOUND_JONG[dec.jong + jamo];
+            if (combinedJ) {
+              before = prevPart + composeSyllable(CHO.indexOf(dec.cho), JUNG.indexOf(dec.jung), JONG.indexOf(combinedJ));
+            } else {
+              before += jamo;
+            }
+          } else if (dec.jong !== '' && isVowel) {
+            if (SPLIT_JONG[dec.jong]) {
+              const [j1, j2] = SPLIT_JONG[dec.jong];
+              const firstSyl = composeSyllable(CHO.indexOf(dec.cho), JUNG.indexOf(dec.jung), JONG.indexOf(j1));
+              const secondSyl = composeSyllable(CHO.indexOf(j2), JUNG.indexOf(jamo), 0);
+              before = prevPart + firstSyl + secondSyl;
+            } else if (CHO.includes(dec.jong)) {
+              const firstSyl = composeSyllable(CHO.indexOf(dec.cho), JUNG.indexOf(dec.jung), 0);
+              const secondSyl = composeSyllable(CHO.indexOf(dec.jong), JUNG.indexOf(jamo), 0);
+              before = prevPart + firstSyl + secondSyl;
+            } else {
+              before += jamo;
+            }
+          } else {
+            before += jamo;
+          }
+        } else {
+          before += jamo;
+        }
+      }
+
+      inputEl.value = before + after;
+      inputEl.focus();
+      inputEl.setSelectionRange(before.length, before.length);
+    }
+
+    function backspaceHangul(inputEl) {
+      const start = inputEl.selectionStart ?? inputEl.value.length;
+      const end = inputEl.selectionEnd ?? inputEl.value.length;
+      if (start !== end) {
+        inputEl.value = inputEl.value.slice(0, start) + inputEl.value.slice(end);
+        inputEl.setSelectionRange(start, start);
+        inputEl.focus();
+        return;
+      }
+      if (start === 0) return;
+
+      const before = inputEl.value.slice(0, start);
+      const after = inputEl.value.slice(start);
+      const lastChar = before.slice(-1);
+      const prevPart = before.slice(0, -1);
+      const dec = decomposeHangulChar(lastChar);
+
+      let replacement = '';
+      if (dec.type === 'syllable') {
+        if (dec.jong !== '') {
+          if (SPLIT_JONG[dec.jong]) {
+            replacement = composeSyllable(CHO.indexOf(dec.cho), JUNG.indexOf(dec.jung), JONG.indexOf(SPLIT_JONG[dec.jong][0]));
+          } else {
+            replacement = composeSyllable(CHO.indexOf(dec.cho), JUNG.indexOf(dec.jung), 0);
+          }
+        } else if (SPLIT_VOWELS[dec.jung]) {
+          replacement = composeSyllable(CHO.indexOf(dec.cho), JUNG.indexOf(SPLIT_VOWELS[dec.jung][0]), 0);
+        } else {
+          replacement = dec.cho;
+        }
+      }
+
+      const newBefore = prevPart + replacement;
+      inputEl.value = newBefore + after;
+      inputEl.focus();
+      inputEl.setSelectionRange(newBefore.length, newBefore.length);
+    }
+
+    function renderVirtualKeyboard() {
+      const container = document.getElementById('kbRows');
+      document.getElementById('shiftStateLabel').textContent = state.shiftActive ? 'Shift (Phụ âm căng)' : 'Thường';
+      container.innerHTML = '';
+
+      KB_LAYOUT.forEach(row => {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'flex items-center justify-center gap-1';
+        row.forEach(key => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const charVal = state.shiftActive ? key.s : key.n;
+          btn.textContent = key.label || charVal;
+
+          let baseCls = 'h-9 rounded-lg font-kr font-semibold text-sm transition active:scale-95 shadow-2xs border ';
+          if (key.space) {
+            baseCls += 'flex-1 max-w-[200px] text-xs bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50';
+          } else if (key.wide) {
+            baseCls += 'px-2.5 text-xs ' + (key.n === 'SHIFT' && state.shiftActive
+              ? 'bg-indigo-600 text-white border-indigo-600'
+              : 'bg-slate-200 dark:bg-slate-700 border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-200');
+          } else {
+            baseCls += 'w-8 sm:w-9 bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white hover:bg-indigo-50 dark:hover:bg-slate-800';
+          }
+          btn.className = baseCls;
+
+          btn.addEventListener('click', () => {
+            const inputEl = document.getElementById('userAnswerInput');
+            if (key.n === 'SHIFT') {
+              state.shiftActive = !state.shiftActive;
+              renderVirtualKeyboard();
+            } else if (key.n === 'BACK') {
+              backspaceHangul(inputEl);
+            } else if (key.n === 'SPACE') {
+              insertHangulJamo(inputEl, ' ');
+            } else {
+              insertHangulJamo(inputEl, charVal);
+              if (state.shiftActive) {
+                state.shiftActive = false;
+                renderVirtualKeyboard();
+              }
+            }
+          });
+          rowDiv.appendChild(btn);
+        });
+        container.appendChild(rowDiv);
+      });
+    }
+
+    // =========================================================================
+    // 6. WEB SPEECH API (KOREAN TTS)
+    // =========================================================================
+    function speakKorean(text, rate = 1.0) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Trình duyệt của bạn không hỗ trợ đọc phát âm.');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'ko-KR';
+      utter.rate = rate;
+      const voices = window.speechSynthesis.getVoices();
+      const koVoice = voices.find(v => v.lang.toLowerCase().includes('ko'));
+      if (koVoice) utter.voice = koVoice;
+      window.speechSynthesis.speak(utter);
+    }
+
+    // =========================================================================
+    // 7. GEMINI API INTEGRATION + OFFLINE HEURISTIC ANALYZER
+    // =========================================================================
+    async function callGeminiJSON(promptText) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.modelName)}:generateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.8
+          }
+        })
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${errText.slice(0, 120)}`);
+      }
+      const data = await res.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) throw new Error('Empty AI response');
+      return JSON.parse(rawText);
+    }
+
+    async function generateNewPromptWithAI() {
+      const levelDesc = {
+        all: 'Đa dạng từ TOPIK I đến TOPIK II',
+        topik1: 'Sơ cấp / TOPIK I',
+        topik2: 'Trung cấp / TOPIK II',
+        daily: 'Giao tiếp đời sống tự nhiên của người Hàn'
+      }[state.level];
+
+      const topicDesc = {
+        all: 'tự do (đời sống, công việc, du lịch, ẩm thực, cảm xúc)',
+        daily: 'đời sống hàng ngày',
+        work: 'công việc và học tập',
+        travel: 'du lịch và di chuyển',
+        food: 'ẩm thực và mua sắm',
+        emotion: 'cảm xúc và giao tiếp'
+      }[state.topic];
+
+      const avoidList = state.recentAiSentences.slice(-15).join(' | ');
+      const targetWordsText = state.mode === 'vocab' && state.targetSavedWords.length > 0
+        ? `BẮT BUỘC sử dụng các từ vựng sau trong câu tiếng Hàn: ${state.targetSavedWords.map(w => w.word).join(', ')}.`
+        : '';
+
+      const prompt = `Bạn là giáo viên tiếng Hàn chuyên nghiệp. Hãy tạo 1 câu luyện dịch Hàn - Việt mới hoàn toàn.
+Trình độ: ${levelDesc}. Chủ đề: ${topicDesc}. ${targetWordsText}
+KHÔNG ĐƯỢC trùng lặp ý hoặc cấu trúc với các câu đã dùng gần đây: [${avoidList}].
+Trả về JSON theo đúng cấu trúc:
+{
+  "ko": "Câu tiếng Hàn tự nhiên bằng Hangul",
+  "rom": "Phiên âm Latinh chuẩn",
+  "vi": "Bản dịch tiếng Việt chuẩn xác",
+  "hint": "Gợi ý ngữ pháp và từ khóa bằng tiếng Việt",
+  "vocab": [
+    { "word": "từ gốc Hangul", "pos": "Danh từ/Động từ/Tính từ/Phó từ", "meaning": "nghĩa tiếng Việt", "example": "1 câu ví dụ ngắn tiếng Hàn" }
+  ]
+}`;
+
+      const parsed = await callGeminiJSON(prompt);
+      if (parsed && parsed.ko && parsed.vi) {
+        state.recentAiSentences.push(parsed.ko);
+        return {
+          id: 'AI-' + Math.floor(100 + Math.random() * 900),
+          level: state.level === 'all' ? 'topik2' : state.level,
+          topic: state.topic === 'all' ? 'daily' : state.topic,
+          ko: parsed.ko,
+          rom: parsed.rom || '',
+          vi: parsed.vi,
+          hint: parsed.hint || '',
+          vocab: Array.isArray(parsed.vocab) ? parsed.vocab : []
+        };
+      }
+      throw new Error('Invalid schema');
+    }
+
+    function computeWordDiff(userStr, refStr) {
+      const uTokens = userStr.trim().split(/\s+/).filter(Boolean);
+      const rTokens = refStr.trim().split(/\s+/).filter(Boolean);
+      const refSet = new Set(rTokens.map(t => t.replace(/[.,!?~]/g, '')));
+      const userSet = new Set(uTokens.map(t => t.replace(/[.,!?~]/g, '')));
+
+      const userHtml = uTokens.map(tok => {
+        const clean = tok.replace(/[.,!?~]/g, '');
+        if (refSet.has(clean)) {
+          return `<span class="text-emerald-700 dark:text-emerald-300 font-medium">${escapeHtml(tok)}</span>`;
+        }
+        return `<span class="line-through bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:text-rose-300 px-1 rounded">${escapeHtml(tok)}</span>`;
+      }).join(' ');
+
+      const refHtml = rTokens.map(tok => {
+        const clean = tok.replace(/[.,!?~]/g, '');
+        if (userSet.has(clean)) {
+          return `<span>${escapeHtml(tok)}</span>`;
+        }
+        return `<span class="bg-emerald-100 text-emerald-800 dark:bg-emerald-950/90 dark:text-emerald-300 px-1 rounded underline decoration-emerald-500">${escapeHtml(tok)}</span>`;
+      }).join(' ');
+
+      return { userHtml, refHtml };
+    }
+
+    function gradeOfflineHeuristic(userAnswer, promptObj, isKoreanTarget) {
+      const refAnswer = isKoreanTarget ? promptObj.ko : promptObj.vi;
+      const cleanUser = userAnswer.trim().replace(/\s+/g, ' ');
+      const cleanRef = refAnswer.trim().replace(/\s+/g, ' ');
+
+      const uTokens = cleanUser.split(' ').filter(Boolean);
+      const rTokens = cleanRef.split(' ').filter(Boolean);
+      const norm = s => s.toLowerCase().replace(/[.,!?~"']/g, '');
+
+      const rNormSet = new Set(rTokens.map(norm));
+      let matches = 0;
+      uTokens.forEach(t => {
+        if (rNormSet.has(norm(t))) matches++;
+      });
+
+      const ratio = rTokens.length > 0 ? matches / Math.max(uTokens.length, rTokens.length) : 0;
+      let score = Math.round(ratio * 10);
+      if (norm(cleanUser) === norm(cleanRef)) score = 10;
+      else if (score === 10) score = 9;
+      if (score < 2 && cleanUser.length > 2) score = 3;
+
+      const mistakes = [];
+
+      if (isKoreanTarget) {
+        // Detect Korean particle issues
+        const particlePairs = [
+          ['은', '는', '은/는 (trợ từ chủ đề)'],
+          ['이', '가', '이/가 (trợ từ chủ ngữ)'],
+          ['을', '를', '을/를 (trợ từ tân ngữ)'],
+          ['에', '에서', '에/에서 (trợ từ địa điểm/thời gian)']
+        ];
+        particlePairs.forEach(([p1, p2, desc]) => {
+          const refHas = rTokens.some(t => t.endsWith(p1) || t.endsWith(p2));
+          const userHas = uTokens.some(t => t.endsWith(p1) || t.endsWith(p2));
+          if (refHas && !userHas && mistakes.length < 3) {
+            mistakes.push({
+              wrong_part: '(Thiếu hoặc nhầm trợ từ)',
+              correct_part: desc,
+              category: 'Trợ từ',
+              explanation: `Kiểm tra lại cách gắn trợ từ ${desc} sau danh từ có patchim hoặc không có patchim.`
+            });
+          }
+        });
+
+        // Detect tense/ending differences
+        const refPast = /(았어요|었어요|했어요|았습니다|었습니다|했습니다|았어|었어|했어)/.test(cleanRef);
+        const userPast = /(았어요|었어요|했어요|았습니다|었습니다|했습니다|았어|었어|했어)/.test(cleanUser);
+        if (refPast !== userPast) {
+          mistakes.push({
+            wrong_part: uTokens[uTokens.length - 1] || cleanUser,
+            correct_part: rTokens[rTokens.length - 1] || cleanRef,
+            category: 'Thì & Đuôi câu',
+            explanation: refPast
+              ? 'Câu gốc diễn tả sự việc đã xảy ra nên cần chia thì quá khứ (-았/었어요).'
+              : 'Câu gốc ở thì hiện tại/tương lai, chưa cần chia quá khứ.'
+          });
+        }
+      }
+
+      if (score < 10 && mistakes.length === 0) {
+        const missing = rTokens.filter(t => !uTokens.map(norm).includes(norm(t))).slice(0, 3);
+        const extra = uTokens.filter(t => !rTokens.map(norm).includes(norm(t))).slice(0, 3);
+        mistakes.push({
+          wrong_part: extra.join(' ') || '(Thiếu ý)',
+          correct_part: missing.join(' ') || cleanRef,
+          category: isKoreanTarget ? 'Từ vựng & Ngữ pháp' : 'Diễn đạt & Từ vựng',
+          explanation: isKoreanTarget
+            ? 'Đối chiếu trật tự từ (Chủ ngữ - Tân ngữ - Động từ) và từ vựng chuẩn trong câu đáp án.'
+            : 'Một số từ khóa hoặc sắc thái ngữ pháp chưa sát hoàn toàn với câu gốc tiếng Hàn.'
+        });
+      }
+
+      const status = score >= 9 ? 'accurate' : score >= 6 ? 'close' : 'needs_improvement';
+      const feedback = score === 10
+        ? 'Hoàn hảo! Câu dịch của bạn chính xác từng từ và tự nhiên.'
+        : score >= 7
+          ? 'Khá chuẩn xác! Bạn đã nắm được ý chính, chỉ cần tinh chỉnh nhỏ ở phần bôi màu bên dưới.'
+          : 'Cần chỉnh sửa thêm một vài vị trí về từ vựng và cấu trúc câu để sát nghĩa hơn.';
+
+      return {
+        score,
+        status,
+        corrected_sentence: refAnswer,
+        natural_alternative: isKoreanTarget ? promptObj.ko : `${promptObj.ko} (${promptObj.rom})`,
+        mistakes,
+        general_feedback: feedback,
+        sourceTag: 'Offline Analyzer'
+      };
+    }
+
+    async function gradeWithGemini(userAnswer, promptObj, isKoreanTarget) {
+      const direction = isKoreanTarget ? 'Việt sang Hàn' : 'Hàn sang Việt';
+      const sourceText = isKoreanTarget ? promptObj.vi : promptObj.ko;
+      const refText = isKoreanTarget ? promptObj.ko : promptObj.vi;
+
+      const prompt = `Bạn là giám khảo chấm thi tiếng Hàn TOPIK chuyên nghiệp. Hãy chấm bài dịch ${direction} của học viên người Việt.
+- Câu đề bài: "${sourceText}"
+- Đáp án tham chiếu: "${refText}"
+- Bài làm của học viên: "${userAnswer}"
+
+Hãy chấm điểm công tâm (thang 10) và phân tích lỗi chi tiết bằng tiếng Việt. Trả về JSON đúng schema sau:
+{
+  "score": 8,
+  "status": "accurate | close | needs_improvement",
+  "corrected_sentence": "Câu sửa chuẩn xác nhất",
+  "natural_alternative": "1 câu tiếng Hàn tự nhiên như người bản xứ hay dùng (kèm dịch nghĩa ngắn gọn)",
+  "mistakes": [
+    {
+      "wrong_part": "phần học viên viết sai hoặc thiếu",
+      "correct_part": "phần sửa đúng",
+      "category": "Trợ từ | Thì & Đuôi câu | Từ vựng | Ngữ pháp",
+      "explanation": "Giải thích ngắn gọn dễ hiểu bằng tiếng Việt"
+    }
+  ],
+  "general_feedback": "Nhận xét tổng quan ngắn gọn động viên học viên"
+}`;
+
+      const res = await callGeminiJSON(prompt);
+      return {
+        score: typeof res.score === 'number' ? res.score : 8,
+        status: res.status || 'close',
+        corrected_sentence: res.corrected_sentence || refText,
+        natural_alternative: res.natural_alternative || promptObj.ko,
+        mistakes: Array.isArray(res.mistakes) ? res.mistakes : [],
+        general_feedback: res.general_feedback || 'Đã hoàn thành phân tích bài dịch.',
+        sourceTag: `Gemini (${state.modelName})`
+      };
+    }
+
+    // =========================================================================
+    // 8. UI RENDERING & EVENT HANDLERS
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function applyTheme() {
+      const htmlEl = document.documentElement;
+      if (state.theme === 'dark') {
+        htmlEl.classList.add('dark');
+        document.getElementById('themeIcon').textContent = '☀️';
+      } else {
+        htmlEl.classList.remove('dark');
+        document.getElementById('themeIcon').textContent = '🌙';
+      }
+    }
+
+    function updateEngineBadge() {
+      const badge = document.getElementById('engineBadge');
+      if (state.apiKey && state.apiKey.trim().length > 10) {
+        badge.textContent = `AI Live (${state.modelName})`;
+        badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800';
+      } else {
+        badge.textContent = 'Offline 105 Câu';
+        badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60';
+      }
+    }
+
+    function updateStatsUI() {
+      document.getElementById('statCompleted').textContent = state.completedCount;
+      document.getElementById('statVocabCount').textContent = state.notebook.length;
+      document.getElementById('notebookTabBadge').textContent = state.notebook.length;
+    }
+
+    const LEVEL_LABELS = { topik1: 'TOPIK I', topik2: 'TOPIK II', daily: 'Giao tiếp' };
+    const TOPIC_LABELS = {
+      daily: 'Đời sống',
+      work: 'Công việc & Học tập',
+      travel: 'Du lịch',
+      food: 'Ẩm thực & Mua sắm',
+      emotion: 'Cảm xúc & Giao tiếp'
+    };
+
+    async function loadNextSentence(forceReshuffle = false) {
+      document.getElementById('gradingResultCard').classList.add('hidden');
+      document.getElementById('userAnswerInput').value = '';
+      state.showHint = false;
+      document.getElementById('promptHintBox').classList.add('hidden');
+      document.getElementById('hintToggleText').textContent = 'Xem gợi ý ngữ pháp & từ khóa';
+
+      if (state.mode === 'vocab') {
+        if (state.notebook.length === 0) {
+          showToast('Sổ từ vựng đang trống! Hãy lưu vài từ trước nhé.');
+        } else {
+          const shuffled = fisherYatesShuffle(state.notebook);
+          state.targetSavedWords = shuffled.slice(0, Math.min(3, shuffled.length));
+        }
+      } else {
+        state.targetSavedWords = [];
+      }
+
+      let promptObj = null;
+      if (state.apiKey && state.apiKey.trim().length > 10) {
+        try {
+          document.getElementById('promptMainText').textContent = '⏳ AI đang tạo câu luyện dịch mới không trùng lặp...';
+          promptObj = await generateNewPromptWithAI();
+        } catch (err) {
+          console.warn('Gemini generation fallback to offline bank:', err);
+          promptObj = state.mode === 'vocab' ? drawVocabDrivenOfflineSentence() : drawNextOfflineSentence(forceReshuffle);
+        }
+      } else {
+        promptObj = state.mode === 'vocab' ? drawVocabDrivenOfflineSentence() : drawNextOfflineSentence(forceReshuffle);
+      }
+
+      state.currentPrompt = promptObj;
+      renderPromptCard();
+      renderCurrentVocabList();
+    }
+
+    function renderPromptCard() {
+      const p = state.currentPrompt;
+      if (!p) return;
+
+      const isVi2Ko = state.mode === 'vi2ko';
+      document.getElementById('promptLevelBadge').textContent = LEVEL_LABELS[p.level] || 'TOPIK I';
+      document.getElementById('promptTopicBadge').textContent = TOPIC_LABELS[p.topic] || 'Đời sống';
+      document.getElementById('promptIdBadge').textContent = `#${p.id}`;
+
+      const mainTextEl = document.getElementById('promptMainText');
+      const romEl = document.getElementById('promptRomanization');
+      const audioCtrls = document.getElementById('koAudioControls');
+
+      if (isVi2Ko) {
+        mainTextEl.textContent = p.vi;
+        mainTextEl.classList.remove('font-kr');
+        romEl.classList.add('hidden');
+        audioCtrls.classList.add('hidden');
+        document.getElementById('inputLabel').textContent = 'Nhập câu tiếng Hàn (Hangul) tương ứng';
+        document.getElementById('userAnswerInput').placeholder = 'Gõ tiếng Hàn tại đây hoặc mở Bàn phím Hangul ảo...';
+      } else {
+        mainTextEl.textContent = p.ko;
+        mainTextEl.classList.add('font-kr');
+        romEl.textContent = p.rom;
+        romEl.classList.toggle('hidden', !state.showRomanization);
+        document.getElementById('romanizationToggleLabel').textContent = state.showRomanization ? 'Ẩn phiên âm' : 'Hiện phiên âm';
+        audioCtrls.classList.remove('hidden');
+        document.getElementById('inputLabel').textContent = 'Nhập bản dịch tiếng Việt của bạn';
+        document.getElementById('userAnswerInput').placeholder = 'Gõ bản dịch tiếng Việt tại đây... (Enter để kiểm tra)';
+      }
+
+      // Vocab target bar
+      const targetBar = document.getElementById('vocabTargetBar');
+      const targetChips = document.getElementById('vocabTargetChips');
+      if (state.mode === 'vocab' && state.targetSavedWords.length > 0) {
+        targetBar.classList.remove('hidden');
+        targetChips.innerHTML = state.targetSavedWords.map(w => `
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs font-kr font-bold text-emerald-700 dark:text-emerald-300">
+            ${escapeHtml(w.word)} <span class="font-sans font-normal text-slate-500">(${escapeHtml(w.meaning)})</span>
+          </span>
+        `).join('');
+      } else {
+        targetBar.classList.add('hidden');
+      }
+
+      // Hint box
+      const vocabKeywords = (p.vocab || []).map(v => `<strong>${escapeHtml(v.word)}</strong> (${escapeHtml(v.meaning)})`).join(' • ');
+      document.getElementById('promptHintBox').innerHTML = `
+        <div class="mb-1">${escapeHtml(p.hint)}</div>
+        ${vocabKeywords ? `<div class="text-[11px] text-amber-800/90 dark:text-amber-300/90">Từ khóa: ${vocabKeywords}</div>` : ''}
+      `;
+    }
+
+    function isWordSaved(word) {
+      const clean = word.trim();
+      return state.notebook.some(item => item.word.trim() === clean);
+    }
+
+    function renderCurrentVocabList() {
+      const container = document.getElementById('currentVocabList');
+      const list = state.currentPrompt?.vocab || [];
+      if (list.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Chưa có danh sách từ vựng cho câu này.</p>`;
+        return;
+      }
+
+      container.innerHTML = list.map((v, idx) => {
+        const saved = isWordSaved(v.word);
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="font-kr font-bold text-base text-slate-900 dark:text-white">${escapeHtml(v.word)}</span>
+                  <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${escapeHtml(v.pos || 'Từ vựng')}</span>
+                  <button type="button" onclick="speakKorean('${escapeHtml(v.word).replace(/'/g, "\\'")}')" class="text-xs text-indigo-600 dark:text-indigo-400 hover:scale-110 transition" title="Nghe phát âm">🔊</button>
+                </div>
+                <p class="text-xs font-semibold text-indigo-700 dark:text-indigo-300 mt-0.5">${escapeHtml(v.meaning)}</p>
+              </div>
+              <button
+                type="button"
+                data-save-idx="${idx}"
+                class="btn-quick-save shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                  saved
+                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                    : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-2xs'
+                }"
+              >
+                ${saved ? '✓ Đã lưu' : '+ Note'}
+              </button>
+            </div>
+            ${v.example ? `<p class="text-[11px] font-kr text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-100 dark:border-slate-800/80">VD: ${escapeHtml(v.example)}</p>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.btn-quick-save').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-save-idx'));
+          const item = list[idx];
+          openTakeNoteModal({
+            word: item.word,
+            pos: item.pos || 'Từ vựng',
+            meaning: item.meaning,
+            example: item.example || state.currentPrompt.ko,
+            note: ''
+          });
+        });
+      });
+    }
+
+    function renderNotebookList() {
+      const container = document.getElementById('notebookList');
+      const query = state.nbSearch.trim().toLowerCase();
+      const filtered = state.notebook.filter(item => {
+        const statusOk = state.nbFilter === 'all' || item.status === state.nbFilter;
+        const queryOk = !query ||
+          item.word.toLowerCase().includes(query) ||
+          item.meaning.toLowerCase().includes(query) ||
+          (item.note || '').toLowerCase().includes(query);
+        return statusOk && queryOk;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">Không tìm thấy từ vựng phù hợp trong sổ.</p>`;
+        return;
+      }
+
+      const statusBadgeMap = {
+        new: { label: 'Mới lưu', cls: 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300' },
+        learning: { label: 'Đang ôn', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300' },
+        mastered: { label: 'Đã thuộc', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' }
+      };
+
+      container.innerHTML = filtered.map(item => {
+        const st = statusBadgeMap[item.status] || statusBadgeMap.new;
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="font-kr font-bold text-base text-slate-900 dark:text-white">${escapeHtml(item.word)}</span>
+                  <button type="button" onclick="speakKorean('${escapeHtml(item.word).replace(/'/g, "\\'")}')" class="text-xs text-indigo-600 dark:text-indigo-400">🔊</button>
+                </div>
+                <p class="text-xs font-semibold text-slate-700 dark:text-slate-300">${escapeHtml(item.meaning)}</p>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" data-cycle-id="${item.id}" class="btn-cycle-status text-[10px] font-bold px-2 py-0.5 rounded-full ${st.cls}" title="Bấm để đổi trạng thái học">
+                  ${st.label}
+                </button>
+                <button type="button" data-del-id="${item.id}" class="btn-del-vocab text-xs text-slate-400 hover:text-rose-500 px-1" title="Xóa từ này">🗑️</button>
+              </div>
+            </div>
+
+            <!-- Inline Editable Note -->
+            <div class="bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200/70 dark:border-amber-800/40 rounded-lg p-2">
+              <div class="flex items-center justify-between text-[10px] font-semibold text-amber-800 dark:text-amber-300 mb-0.5">
+                <span>✍️ Ghi chú (bấm để sửa trực tiếp):</span>
+                <span class="text-slate-400 font-normal">${escapeHtml(item.createdAt || '')}</span>
+              </div>
+              <input
+                type="text"
+                data-inline-note-id="${item.id}"
+                value="${escapeHtml(item.note || '')}"
+                placeholder="Thêm mẹo nhớ hoặc lưu ý..."
+                class="inline-note-input w-full bg-transparent text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:bg-white dark:focus:bg-slate-900 px-1.5 py-0.5 rounded"
+              />
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Cycle status
+      container.querySelectorAll('.btn-cycle-status').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-cycle-id');
+          const order = ['new', 'learning', 'mastered'];
+          state.notebook = state.notebook.map(v => {
+            if (v.id !== id) return v;
+            const nextStatus = order[(order.indexOf(v.status) + 1) % order.length];
+            return { ...v, status: nextStatus };
+          });
+          saveNotebook();
+          renderNotebookList();
+        });
+      });
+
+      // Delete word
+      container.querySelectorAll('.btn-del-vocab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-del-id');
+          state.notebook = state.notebook.filter(v => v.id !== id);
+          saveNotebook();
+          renderNotebookList();
+          renderCurrentVocabList();
+          showToast('Đã xóa từ khỏi sổ.');
+        });
+      });
+
+      // Inline note save
+      container.querySelectorAll('.inline-note-input').forEach(inp => {
+        inp.addEventListener('change', () => {
+          const id = inp.getAttribute('data-inline-note-id');
+          state.notebook = state.notebook.map(v => v.id === id ? { ...v, note: inp.value } : v);
+          saveNotebook();
+          showToast('Đã cập nhật ghi chú!');
+        });
+      });
+    }
+
+    function saveNotebook() {
+      safeStorage.set('hv_notebook_v1', state.notebook);
+      updateStatsUI();
+    }
+
+    // Take Note Modal Logic
+    function openTakeNoteModal(prefill) {
+      const existing = state.notebook.find(v => v.word.trim() === (prefill.word || '').trim());
+      state.editingVocabId = existing ? existing.id : null;
+
+      document.getElementById('noteWordInput').value = existing ? existing.word : (prefill.word || '');
+      document.getElementById('notePosInput').value = existing ? existing.pos : (prefill.pos || 'Từ vựng');
+      document.getElementById('noteMeaningInput').value = existing ? existing.meaning : (prefill.meaning || '');
+      document.getElementById('noteExampleInput').value = existing ? existing.example : (prefill.example || '');
+      document.getElementById('notePersonalInput').value = existing ? existing.note : (prefill.note || '');
+
+      document.getElementById('takeNoteModal').classList.remove('hidden');
+      document.getElementById('notePersonalInput').focus();
+    }
+
+    function closeTakeNoteModal() {
+      document.getElementById('takeNoteModal').classList.add('hidden');
+      state.editingVocabId = null;
+    }
+
+    async function handleGradeSubmission() {
+      if (state.isGrading) return;
+      const userAnswer = document.getElementById('userAnswerInput').value.trim();
+      if (!userAnswer) {
+        showToast('Bạn hãy nhập bản dịch trước khi kiểm tra nhé!');
+        document.getElementById('userAnswerInput').focus();
+        return;
+      }
+
+      state.isGrading = true;
+      const submitBtn = document.getElementById('btnSubmitAnswer');
+      const submitText = document.getElementById('submitBtnText');
+      submitBtn.disabled = true;
+      submitText.textContent = 'Đang phân tích...';
+
+      const isKoreanTarget = state.mode === 'vi2ko';
+      let result = null;
+
+      try {
+        if (state.apiKey && state.apiKey.trim().length > 10) {
+          result = await gradeWithGemini(userAnswer, state.currentPrompt, isKoreanTarget);
+        } else {
+          result = gradeOfflineHeuristic(userAnswer, state.currentPrompt, isKoreanTarget);
+        }
+      } catch (err) {
+        console.warn('Gemini grading failed, using offline analyzer:', err);
+        result = gradeOfflineHeuristic(userAnswer, state.currentPrompt, isKoreanTarget);
+      }
+
+      state.isGrading = false;
+      submitBtn.disabled = false;
+      submitText.textContent = 'Kiểm tra (Enter)';
+
+      // Increment completed counter
+      state.completedCount += 1;
+      safeStorage.set('hv_completed_v1', state.completedCount);
+      updateStatsUI();
+
+      renderGradingResult(userAnswer, result);
+    }
+
+    function renderGradingResult(userAnswer, result) {
+      const card = document.getElementById('gradingResultCard');
+      card.classList.remove('hidden');
+
+      const scoreCircle = document.getElementById('gradeScoreCircle');
+      scoreCircle.textContent = `${result.score}/10`;
+      if (result.score >= 8) {
+        scoreCircle.className = 'w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300';
+        document.getElementById('gradeStatusTitle').textContent = result.score === 10 ? 'Xuất sắc!' : 'Rất tốt!';
+      } else if (result.score >= 5) {
+        scoreCircle.className = 'w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300';
+        document.getElementById('gradeStatusTitle').textContent = 'Gần đúng — Cần chỉnh nhẹ';
+      } else {
+        scoreCircle.className = 'w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-lg bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300';
+        document.getElementById('gradeStatusTitle').textContent = 'Cần sửa lỗi';
+      }
+
+      document.getElementById('gradeSourceTag').textContent = result.sourceTag;
+      document.getElementById('gradeGeneralFeedback').textContent = result.general_feedback;
+
+      const diff = computeWordDiff(userAnswer, result.corrected_sentence);
+      document.getElementById('diffUserView').innerHTML = diff.userHtml;
+      document.getElementById('diffCorrectView').innerHTML = diff.refHtml;
+
+      const mistakesSec = document.getElementById('mistakesSection');
+      const mistakesList = document.getElementById('mistakesList');
+      if (result.mistakes && result.mistakes.length > 0) {
+        mistakesSec.classList.remove('hidden');
+        mistakesList.innerHTML = result.mistakes.map(m => `
+          <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 space-y-1">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-2 py-0.5 rounded-md font-bold bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">${escapeHtml(m.category)}</span>
+              <span class="line-through text-rose-600 dark:text-rose-400 font-kr font-medium">${escapeHtml(m.wrong_part)}</span>
+              <span class="text-slate-400">→</span>
+              <span class="text-emerald-700 dark:text-emerald-300 font-kr font-bold">${escapeHtml(m.correct_part)}</span>
+            </div>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(m.explanation)}</p>
+          </div>
+        `).join('');
+      } else {
+        mistakesSec.classList.add('hidden');
+      }
+
+      state.lastAlternativeText = result.natural_alternative || state.currentPrompt.ko;
+      document.getElementById('naturalAlternativeText').textContent = state.lastAlternativeText;
+
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    // Flashcard Viewer Logic
+    function openFlashcardModal() {
+      if (state.notebook.length === 0) {
+        showToast('Sổ từ vựng đang trống! Hãy lưu ít nhất 1 từ để ôn Flashcard.');
+        return;
+      }
+      state.fcIndex = 0;
+      state.fcFlipped = false;
+      renderFlashcard();
+      document.getElementById('flashcardModal').classList.remove('hidden');
+    }
+
+    function renderFlashcard() {
+      const list = state.notebook;
+      if (list.length === 0) return;
+      if (state.fcIndex >= list.length) state.fcIndex = 0;
+      if (state.fcIndex < 0) state.fcIndex = list.length - 1;
+
+      const item = list[state.fcIndex];
+      document.getElementById('fcCounter').textContent = `${state.fcIndex + 1} / ${list.length}`;
+      document.getElementById('fcPosBadge').textContent = item.pos || 'Từ vựng';
+      document.getElementById('fcWordFront').textContent = item.word;
+      document.getElementById('fcMeaningBack').textContent = item.meaning;
+      document.getElementById('fcExampleBack').textContent = item.example || '';
+      document.getElementById('fcNoteBack').textContent = item.note ? `✍️ ${item.note}` : 'Chưa có ghi chú cá nhân.';
+
+      const inner = document.getElementById('fcCardInner');
+      inner.classList.toggle('rotate-y-180', state.fcFlipped);
+    }
+
+    // =========================================================================
+    // 9. INITIALIZATION & EVENT WIRING
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      updateEngineBadge();
+      updateStatsUI();
+      renderVirtualKeyboard();
+      renderNotebookList();
+
+      // Detect Google Sites / iframe embed
+      try {
+        if (window.self !== window.top) {
+          document.getElementById('iframeBanner').classList.remove('hidden');
+        }
+      } catch (e) {
+        document.getElementById('iframeBanner').classList.remove('hidden');
+      }
+
+      document.getElementById('btnDismissIframeBanner').addEventListener('click', () => {
+        document.getElementById('iframeBanner').classList.add('hidden');
+      });
+
+      // Mode switching
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.getAttribute('data-mode');
+          document.querySelectorAll('.mode-btn').forEach(b => {
+            const active = b === btn;
+            b.className = active
+              ? 'mode-btn flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm'
+              : 'mode-btn flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+          });
+          if (state.mode === 'vi2ko' && !state.showKeyboard) {
+            // Auto-open virtual Hangul keyboard helper option hint
+          }
+          loadNextSentence();
+        });
+      });
+
+      // Filters
+      document.getElementById('filterLevel').addEventListener('change', e => {
+        state.level = e.target.value;
+        loadNextSentence();
+      });
+      document.getElementById('filterTopic').addEventListener('change', e => {
+        state.topic = e.target.value;
+        loadNextSentence();
+      });
+      document.getElementById('btnReshuffleDeck').addEventListener('click', () => {
+        loadNextSentence(true);
+        showToast('🔀 Đã xáo trộn lại bộ đề mới!');
+      });
+
+      // Audio & Romanization & Hint
+      document.getElementById('btnSpeakNormal').addEventListener('click', () => speakKorean(state.currentPrompt?.ko || '', 1.0));
+      document.getElementById('btnSpeakSlow').addEventListener('click', () => speakKorean(state.currentPrompt?.ko || '', 0.72));
+      document.getElementById('btnSpeakAlternative').addEventListener('click', () => {
+        const koOnly = (state.lastAlternativeText || state.currentPrompt?.ko || '').split('(')[0].trim();
+        speakKorean(koOnly, 1.0);
+      });
+
+      document.getElementById('btnToggleRomanization').addEventListener('click', () => {
+        state.showRomanization = !state.showRomanization;
+        renderPromptCard();
+      });
+
+      document.getElementById('btnToggleHint').addEventListener('click', () => {
+        state.showHint = !state.showHint;
+        document.getElementById('promptHintBox').classList.toggle('hidden', !state.showHint);
+        document.getElementById('hintToggleText').textContent = state.showHint ? 'Ẩn gợi ý' : 'Xem gợi ý ngữ pháp & từ khóa';
+      });
+
+      document.getElementById('btnToggleKeyboard').addEventListener('click', () => {
+        state.showKeyboard = !state.showKeyboard;
+        document.getElementById('virtualKeyboard').classList.toggle('hidden', !state.showKeyboard);
+      });
+
+      // Submit, Show Answer, Next Sentence
+      document.getElementById('btnSubmitAnswer').addEventListener('click', handleGradeSubmission);
+      document.getElementById('btnNextSentence').addEventListener('click', () => loadNextSentence());
+      document.getElementById('btnShowAnswer').addEventListener('click', () => {
+        const isVi2Ko = state.mode === 'vi2ko';
+        const ref = isVi2Ko ? state.currentPrompt.ko : state.currentPrompt.vi;
+        document.getElementById('userAnswerInput').value = ref;
+        handleGradeSubmission();
+      });
+
+      // Keyboard shortcuts in textarea
+      document.getElementById('userAnswerInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          loadNextSentence();
+        } else if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          handleGradeSubmission();
+        }
+      });
+
+      // Sidebar Tabs
+      document.querySelectorAll('.side-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.getAttribute('data-side-tab');
+          document.querySelectorAll('.side-tab-btn').forEach(b => {
+            const active = b === btn;
+            b.className = active
+              ? 'side-tab-btn py-3 px-3 text-xs sm:text-sm font-bold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 transition flex items-center justify-center gap-1.5'
+              : 'side-tab-btn py-3 px-3 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 transition flex items-center justify-center gap-1.5';
+          });
+          document.getElementById('sidePanelCurrent').classList.toggle('hidden', tab !== 'current');
+          document.getElementById('sidePanelNotebook').classList.toggle('hidden', tab !== 'notebook');
+          if (tab === 'notebook') renderNotebookList();
+        });
+      });
+
+      // Notebook Search & Filter
+      document.getElementById('notebookSearchInput').addEventListener('input', e => {
+        state.nbSearch = e.target.value;
+        renderNotebookList();
+      });
+      document.querySelectorAll('.nb-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.nbFilter = btn.getAttribute('data-nb-filter');
+          document.querySelectorAll('.nb-filter-btn').forEach(b => {
+            b.className = b === btn
+              ? 'nb-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white'
+              : 'nb-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+          });
+          renderNotebookList();
+        });
+      });
+
+      // Export / Import JSON & CSV
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.notebook, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `hanviet-so-tu-vung-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        showToast('Đã tải xuống file sao lưu JSON!');
+      });
+
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        const headers = ['Word', 'POS', 'Meaning', 'Example', 'Note', 'Status', 'CreatedAt'];
+        const rows = state.notebook.map(v =>
+          [v.word, v.pos, v.meaning, v.example, v.note, v.status, v.createdAt]
+            .map(val => `"${String(val || '').replace(/"/g, '""')}"`)
+            .join(',')
+        );
+        const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `hanviet-so-tu-vung-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        showToast('Đã xuất file CSV!');
+      });
+
+      document.getElementById('inputImportJson').addEventListener('change', e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const imported = JSON.parse(ev.target.result);
+            if (!Array.isArray(imported)) throw new Error('Invalid format');
+            const existingWords = new Set(state.notebook.map(w => w.word.trim()));
+            let added = 0;
+            imported.forEach(item => {
+              if (item.word && !existingWords.has(item.word.trim())) {
+                state.notebook.unshift({
+                  id: item.id || ('v_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                  word: item.word.trim(),
+                  pos: item.pos || 'Từ vựng',
+                  meaning: item.meaning || '',
+                  example: item.example || '',
+                  note: item.note || '',
+                  status: item.status || 'new',
+                  createdAt: item.createdAt || new Date().toISOString().slice(0, 10)
+                });
+                existingWords.add(item.word.trim());
+                added++;
+              }
+            });
+            saveNotebook();
+            renderNotebookList();
+            renderCurrentVocabList();
+            showToast(`Đã nhập thêm ${added} từ mới vào sổ!`);
+          } catch (err) {
+            showToast('File JSON không hợp lệ.');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      // Take Note Modal Events
+      document.getElementById('btnAddCustomWord').addEventListener('click', () => {
+        openTakeNoteModal({ word: '', pos: 'Từ vựng', meaning: '', example: state.currentPrompt?.ko || '', note: '' });
+      });
+      document.getElementById('btnCloseTakeNote').addEventListener('click', closeTakeNoteModal);
+      document.getElementById('btnCancelTakeNote').addEventListener('click', closeTakeNoteModal);
+      document.getElementById('btnSaveTakeNote').addEventListener('click', () => {
+        const word = document.getElementById('noteWordInput').value.trim();
+        const pos = document.getElementById('notePosInput').value.trim() || 'Từ vựng';
+        const meaning = document.getElementById('noteMeaningInput').value.trim();
+        const example = document.getElementById('noteExampleInput').value.trim();
+        const note = document.getElementById('notePersonalInput').value.trim();
+
+        if (!word || !meaning) {
+          showToast('Vui lòng nhập đầy đủ Từ tiếng Hàn và Nghĩa tiếng Việt!');
+          return;
+        }
+
+        if (state.editingVocabId) {
+          state.notebook = state.notebook.map(v =>
+            v.id === state.editingVocabId ? { ...v, word, pos, meaning, example, note } : v
+          );
+          showToast('Đã cập nhật từ vựng & ghi chú!');
+        } else {
+          state.notebook.unshift({
+            id: 'v_' + Date.now(),
+            word,
+            pos,
+            meaning,
+            example,
+            note,
+            status: 'new',
+            createdAt: new Date().toISOString().slice(0, 10)
+          });
+          showToast(`Đã lưu "${word}" vào Sổ từ vựng!`);
+        }
+
+        saveNotebook();
+        renderCurrentVocabList();
+        renderNotebookList();
+        closeTakeNoteModal();
+      });
+
+      // Text Selection Popover for Quick Save
+      let selectedTextCache = '';
+      document.addEventListener('mouseup', () => {
+        const sel = window.getSelection();
+        const text = sel ? sel.toString().trim() : '';
+        const pop = document.getElementById('selectionPopover');
+
+        if (text && text.length >= 1 && text.length <= 25 && /[\uAC00-\uD7A3]/.test(text)) {
+          const range = sel.getRangeAt(0);
+          const rect = range.getBoundingClientRect();
+          selectedTextCache = text;
+          pop.style.left = `${rect.left + rect.width / 2}px`;
+          pop.style.top = `${Math.max(48, rect.top)}px`;
+          pop.classList.remove('hidden');
+        } else {
+          setTimeout(() => {
+            if (!pop.matches(':hover')) pop.classList.add('hidden');
+          }, 120);
+        }
+      });
+
+      document.getElementById('btnSelectionSpeak').addEventListener('click', () => {
+        if (selectedTextCache) speakKorean(selectedTextCache);
+      });
+      document.getElementById('btnSelectionSave').addEventListener('click', () => {
+        document.getElementById('selectionPopover').classList.add('hidden');
+        if (selectedTextCache) {
+          openTakeNoteModal({
+            word: selectedTextCache,
+            pos: 'Từ vựng',
+            meaning: '',
+            example: state.currentPrompt?.ko || '',
+            note: ''
+          });
+        }
+      });
+
+      // Flashcard Modal Events
+      document.getElementById('btnOpenFlashcard').addEventListener('click', openFlashcardModal);
+      document.getElementById('btnCloseFlashcard').addEventListener('click', () => {
+        document.getElementById('flashcardModal').classList.add('hidden');
+      });
+      document.getElementById('fcCardContainer').addEventListener('click', e => {
+        if (e.target.closest('#btnFcSpeak')) return;
+        state.fcFlipped = !state.fcFlipped;
+        renderFlashcard();
+      });
+      document.getElementById('btnFcSpeak').addEventListener('click', e => {
+        e.stopPropagation();
+        const item = state.notebook[state.fcIndex];
+        if (item) speakKorean(item.word);
+      });
+      document.getElementById('btnFcPrev').addEventListener('click', () => {
+        state.fcIndex--;
+        state.fcFlipped = false;
+        renderFlashcard();
+      });
+      document.getElementById('btnFcNext').addEventListener('click', () => {
+        state.fcIndex++;
+        state.fcFlipped = false;
+        renderFlashcard();
+      });
+      document.getElementById('btnFcMarkLearning').addEventListener('click', () => {
+        const item = state.notebook[state.fcIndex];
+        if (!item) return;
+        item.status = 'learning';
+        saveNotebook();
+        renderNotebookList();
+        state.fcIndex++;
+        state.fcFlipped = false;
+        renderFlashcard();
+      });
+      document.getElementById('btnFcMarkMastered').addEventListener('click', () => {
+        const item = state.notebook[state.fcIndex];
+        if (!item) return;
+        item.status = 'mastered';
+        saveNotebook();
+        renderNotebookList();
+        showToast(`🎉 Đã đánh dấu thuộc từ "${item.word}"!`);
+        state.fcIndex++;
+        state.fcFlipped = false;
+        renderFlashcard();
+      });
+
+      // Settings Modal Events
+      document.getElementById('btnOpenSettings').addEventListener('click', () => {
+        document.getElementById('apiKeyInput').value = state.apiKey;
+        document.getElementById('modelSelect').value = state.modelName;
+        document.getElementById('settingsModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCloseSettings').addEventListener('click', () => {
+        document.getElementById('settingsModal').classList.add('hidden');
+      });
+      document.getElementById('btnCancelSettings').addEventListener('click', () => {
+        document.getElementById('settingsModal').classList.add('hidden');
+      });
+      document.getElementById('btnSaveSettings').addEventListener('click', () => {
+        state.apiKey = document.getElementById('apiKeyInput').value.trim();
+        state.modelName = document.getElementById('modelSelect').value;
+        safeStorage.set('hv_gemini_key_v1', state.apiKey);
+        safeStorage.set('hv_gemini_model_v1', state.modelName);
+        updateEngineBadge();
+        document.getElementById('settingsModal').classList.add('hidden');
+        showToast(state.apiKey ? '✅ Đã kích hoạt Gemini AI!' : 'Đã lưu chế độ Offline 105 câu.');
+      });
+      document.getElementById('btnClearApiKey').addEventListener('click', () => {
+        state.apiKey = '';
+        document.getElementById('apiKeyInput').value = '';
+        safeStorage.set('hv_gemini_key_v1', '');
+        updateEngineBadge();
+        showToast('Đã xóa API Key, chuyển về kho 105 câu Offline.');
+      });
+
+      // Theme Toggle
+      document.getElementById('btnToggleTheme').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        safeStorage.set('hv_theme_v1', state.theme);
+        applyTheme();
+      });
+
+      // Load initial sentence!
+      loadNextSentence();
+    });
+  </script>
+</body>
+</html>
